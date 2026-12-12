@@ -2,10 +2,11 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { Award, QrCode } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { useApp } from "@/lib/context";
 import { CredentialStatusBadge } from "@/components/StatusBadge";
+import { CredlyBadge } from "@/components/CredlyBadge";
 
 export default function BadgesCataloguePage() {
   const { user, lang, t } = useApp();
@@ -34,8 +35,8 @@ export default function BadgesCataloguePage() {
           </h1>
           <p className="text-sm text-slate-500 mt-0.5">
             {t(
-              "Awarded strictly by published, versioned rules — never by AI.",
-              "প্রকাশিত ও সংস্করণযুক্ত নিয়মে অর্জিত — কখনোই এআই দ্বারা নয়।"
+              "Credly-style verifiable badges awarded by published, deterministic rules.",
+              "প্রকাশিত নিয়মে অর্জিত Credly-ধাঁচের যাচাইযোগ্য ব্যাজ।"
             )}
           </p>
         </div>
@@ -62,7 +63,7 @@ export default function BadgesCataloguePage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
         {filtered.map((b) => {
           const isEarned = Boolean(b.earned);
           const prog = b.progress;
@@ -78,22 +79,20 @@ export default function BadgesCataloguePage() {
           return (
             <div
               key={b.slug}
-              className="bg-white rounded-2xl border border-slate-200/80 p-5 flex flex-col justify-between gap-4"
+              className="bg-white rounded-2xl border border-slate-200/80 p-6 flex flex-col justify-between gap-4 hover:shadow-xs transition-shadow"
             >
-              <div className="space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <div
-                    className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                      isEarned ? "bg-[#006A4E] text-white" : "bg-slate-100 text-slate-500"
-                    }`}
-                  >
-                    <Award className="w-4 h-4" />
-                  </div>
-                  <CredentialStatusBadge status={b.status || "NOT_EARNED"} />
-                </div>
+              <div className="flex flex-col items-center text-center space-y-3">
+                <CredlyBadge
+                  slug={b.slug}
+                  name={lang === "bn" && b.name_bn ? b.name_bn : b.name}
+                  earned={isEarned}
+                  size="md"
+                />
+
+                <CredentialStatusBadge status={b.status || "NOT_EARNED"} />
 
                 <div>
-                  <h2 className="text-base font-semibold text-slate-900">
+                  <h2 className="text-base font-bold text-slate-900">
                     {lang === "bn" && b.name_bn ? b.name_bn : b.name}
                   </h2>
                   <p className="text-xs text-slate-500 mt-1 leading-relaxed">
@@ -102,7 +101,7 @@ export default function BadgesCataloguePage() {
                 </div>
 
                 {prog && (
-                  <div className="space-y-1">
+                  <div className="w-full space-y-1 pt-1">
                     <div className="flex justify-between text-[11px] text-slate-500">
                       <span>{t("Progress", "অগ্রগতি")}</span>
                       <span className="font-mono font-semibold text-[#006A4E]">{pct}%</span>
@@ -119,10 +118,10 @@ export default function BadgesCataloguePage() {
                 {isEarned && b.volunteer_badge_id ? (
                   <Link
                     href={`/badges/${b.volunteer_badge_id}`}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#006A4E] hover:bg-[#00523C] text-white font-semibold"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#006A4E] hover:bg-[#00523C] text-white font-semibold"
                   >
-                    <QrCode className="w-3.5 h-3.5" />
-                    <span>{t("View QR", "QR দেখুন")}</span>
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                    <span>{t("View Badge", "ব্যাজ দেখুন")}</span>
                   </Link>
                 ) : (
                   <span className="text-[11px] text-slate-400">{b.family}</span>

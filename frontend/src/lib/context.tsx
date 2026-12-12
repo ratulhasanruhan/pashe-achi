@@ -13,7 +13,6 @@ export interface UserSummary {
   organization_name?: string | null;
   display_name: string;
   public_slug?: string | null;
-  label?: string;
 }
 
 interface AppContextValue {
@@ -21,9 +20,8 @@ interface AppContextValue {
   setLang: (lang: Lang) => void;
   t: (en: string, bn: string) => string;
   user: UserSummary | null;
-  personas: UserSummary[];
   loadingAuth: boolean;
-  switchPersona: (userId: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<UserSummary>;
   loginWithToken: (token: string, user: UserSummary) => void;
   logout: () => void;
 }
@@ -33,7 +31,6 @@ const AppContext = createContext<AppContextValue | null>(null);
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [lang, setLangState] = useState<Lang>("en");
   const [user, setUser] = useState<UserSummary | null>(null);
-  const [personas, setPersonas] = useState<UserSummary[]>([]);
   const [loadingAuth, setLoadingAuth] = useState(true);
 
   const setLang = (next: Lang) => {
@@ -52,13 +49,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
 
     (async () => {
-      try {
-        const p = await apiFetch<{ personas: UserSummary[] }>("/api/v1/auth/personas", { auth: false });
-        setPersonas(p.personas || []);
-      } catch {
-        // Production mode disables demo personas
-      }
-
       const token = getStoredToken();
       if (token) {
         try {
@@ -67,32 +57,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         } catch {
           setStoredToken(null);
         }
-      } else {
-        // Auto-sign into Ayesha Rahman for smooth first-time hackathon demo experience
-        try {
-          const res = await apiFetch<{ access_token: string; user: UserSummary }>("/api/v1/auth/demo-login", {
-            method: "POST",
-            auth: false,
-            body: JSON.stringify({ user_id: "user_ayesha" }),
-          });
-          setStoredToken(res.access_token);
-          setUser(res.user);
-        } catch {
-          // Ignore if demo login unavailable
-        }
       }
       setLoadingAuth(false);
     })();
   }, []);
 
-  const switchPersona = async (userId: string) => {
-    const res = await apiFetch<{ access_token: string; user: UserSummary }>("/api/v1/auth/demo-login", {
+  const login = async (email: string, password: string): Promise<UserSummary> => {
+    const res = await apiFetch<{ access_token: string; user: UserSummary }>("/api/v1/auth/login", {
       method: "POST",
       auth: false,
-      body: JSON.stringify({ user_id: userId }),
+      body: JSON.stringify({ email, password }),
     });
     setStoredToken(res.access_token);
     setUser(res.user);
+    return res.user;
   };
 
   const loginWithToken = (token: string, nextUser: UserSummary) => {
@@ -112,9 +90,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setLang,
         t,
         user,
-        personas,
         loadingAuth,
-        switchPersona,
+        login,
         loginWithToken,
         logout,
       }}

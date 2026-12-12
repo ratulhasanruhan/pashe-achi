@@ -158,7 +158,7 @@ Resources:
           PUBLIC_BASE_URL=$BASE_URL
           API_BASE_URL=$BASE_URL
           CREDENTIAL_VERIFY_BASE_URL=$BASE_URL/verify
-          APP_ENV=staging
+          APP_ENV=production
           POSTGRES_DB=pasheachi
           POSTGRES_USER=pasheachi
           POSTGRES_PASSWORD=$(openssl rand -hex 16)

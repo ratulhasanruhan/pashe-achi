@@ -3,6 +3,7 @@
 import React, { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { QRCodeSVG } from "qrcode.react";
 import {
   ArrowRight,
   Award,
@@ -15,18 +16,20 @@ import {
   Plus,
   QrCode,
   Settings2,
+  ShieldCheck,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { useApp } from "@/lib/context";
 import { CredentialStatusBadge, SkillStatusBadge } from "@/components/StatusBadge";
 import { TrustDimensionsGrid } from "@/components/TrustDimensionsGrid";
+import { CredlyBadge } from "@/components/CredlyBadge";
 
 type TabKey = "overview" | "tasks" | "skills" | "badges";
 
 function DashboardContent() {
   const searchParams = useSearchParams();
   const initialTab = (searchParams.get("tab") as TabKey) || "overview";
-  const { user, lang, t, switchPersona } = useApp();
+  const { user, lang, t, loadingAuth } = useApp();
 
   const [activeTab, setActiveTab] = useState<TabKey>(initialTab);
   const [passport, setPassport] = useState<any>(null);
@@ -121,14 +124,11 @@ function DashboardContent() {
         ...prev,
         [res.completion_id]: { code: res.one_time_confirmation_code, expires_at: res.expires_at },
       }));
-      if (typeof window !== "undefined") {
-        sessionStorage.setItem(`pasheachi_demo_code_${res.completion_id}`, res.one_time_confirmation_code);
-      }
       setBanner({
         type: "success",
         text: t(
-          `Code generated: ${res.one_time_confirmation_code}. Switch to Tanvir (Requester) to confirm.`,
-          `কোড তৈরি হয়েছে: ${res.one_time_confirmation_code}। নিশ্চিত করতে তানভীর ভূমিকায় যান।`
+          `One-time confirmation code generated: ${res.one_time_confirmation_code}. Share this code with the requester to confirm completion.`,
+          `ওয়ান-টাইম কোড তৈরি হয়েছে: ${res.one_time_confirmation_code}। কাজ নিশ্চিত করতে অনুরোধকারীকে এই কোড দিন।`
         ),
       });
       await loadData();
@@ -192,10 +192,40 @@ function DashboardContent() {
     }
   };
 
-  if (!user || loading) {
+  if (loadingAuth || (user && loading)) {
     return (
       <div className="max-w-5xl mx-auto px-4 py-16 text-center text-sm text-slate-500">
         {t("Loading...", "লোড হচ্ছে...")}
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="max-w-md mx-auto px-4 py-16 text-center space-y-4">
+        <h1 className="text-xl font-bold text-slate-900">
+          {t("Sign in to view your Passport", "আপনার পাসপোর্ট দেখতে সাইন ইন করুন")}
+        </h1>
+        <p className="text-sm text-slate-500">
+          {t(
+            "Manage your single Passport URL & QR code, skills, tasks, and Credly-style badges.",
+            "আপনার পাসপোর্ট লিঙ্ক ও QR কোড, দক্ষতা, কাজ এবং ব্যাজ পরিচালনা করুন।"
+          )}
+        </p>
+        <div className="flex items-center justify-center gap-3 pt-2">
+          <Link
+            href="/login"
+            className="px-5 py-2.5 rounded-xl bg-[#006A4E] hover:bg-[#00523C] text-white text-sm font-semibold"
+          >
+            {t("Sign In", "সাইন ইন")}
+          </Link>
+          <Link
+            href="/onboarding"
+            className="px-5 py-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 text-sm font-semibold"
+          >
+            {t("Create Account", "নতুন অ্যাকাউন্ট")}
+          </Link>
+        </div>
       </div>
     );
   }
@@ -256,16 +286,9 @@ function DashboardContent() {
               <p className="text-sm text-slate-500 mt-0.5">
                 {user.role === "requester"
                   ? t("Enter the 6-character code from your volunteer to confirm a completed task.", "ভলান্টিয়ারের দেওয়া ৬-অক্ষরের কোড দিয়ে কাজ নিশ্চিত করুন।")
-                  : t("Open your role console in the navigation bar, or switch back to Ayesha.", "আপনার কনসোল খুলুন অথবা আয়েশা ভূমিকায় ফিরুন।")}
+                  : t("Use the navigation bar to open your Reviewer or Admin workspace.", "আপনার পর্যালোচনা বা অ্যাডমিন কনসোল খুলতে উপরের মেনু ব্যবহার করুন।")}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => switchPersona("user_ayesha")}
-              className="px-4 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-800 cursor-pointer shrink-0 self-start"
-            >
-              {t("Switch to Ayesha", "আয়েশা ভূমিকায় যান")}
-            </button>
           </div>
 
           {/* Requester Confirmation List */}
@@ -276,17 +299,12 @@ function DashboardContent() {
             {pendingTasks.length === 0 ? (
               <div className="flex items-center gap-2 text-xs text-slate-500">
                 <CheckCircle2 className="w-4 h-4 text-[#006A4E]" />
-                <span>{t("All tasks are confirmed.", "সব কাজ নিশ্চিত হয়েছে।")}</span>
+                <span>{t("No tasks awaiting confirmation right now.", "এই মুহূর্তে কোনো কাজ অপেক্ষমাণ নেই।")}</span>
               </div>
             ) : (
               <div className="space-y-3">
                 {pendingTasks.map((tk) => {
                   const comp = tk.completion;
-                  const savedDemoCode =
-                    comp && typeof window !== "undefined"
-                      ? sessionStorage.getItem(`pasheachi_demo_code_${comp.id}`)
-                      : null;
-
                   return (
                     <div
                       key={tk.id}
@@ -302,8 +320,8 @@ function DashboardContent() {
                           <input
                             type="text"
                             maxLength={8}
-                            placeholder={savedDemoCode ? savedDemoCode : t("6-char code", "৬-অক্ষরের কোড")}
-                            value={confirmInputs[comp.id] ?? savedDemoCode ?? ""}
+                            placeholder={t("6-char code", "৬-অক্ষরের কোড")}
+                            value={confirmInputs[comp.id] ?? ""}
                             onChange={(e) =>
                               setConfirmInputs((p) => ({ ...p, [comp.id]: e.target.value.toUpperCase() }))
                             }
@@ -312,7 +330,7 @@ function DashboardContent() {
                           <button
                             type="button"
                             onClick={() =>
-                              handleConfirmTask(comp.id, confirmInputs[comp.id] ?? savedDemoCode ?? "")
+                              handleConfirmTask(comp.id, confirmInputs[comp.id] ?? "")
                             }
                             className="px-4 py-2 rounded-xl bg-[#006A4E] hover:bg-[#00523C] text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
                           >
@@ -360,6 +378,52 @@ function DashboardContent() {
               </Link>
             </div>
           </div>
+
+          {/* Single Permanent Passport URL & QR Card (One User = One URL & One QR) */}
+          <section className="bg-white rounded-2xl border border-slate-200/80 p-5 flex flex-col sm:flex-row items-center justify-between gap-5">
+            <div className="space-y-1.5 text-center sm:text-left">
+              <div className="text-xs font-semibold uppercase tracking-wider text-[#006A4E]">
+                {t("Your Permanent Passport URL & QR", "আপনার স্থায়ী পাসপোর্ট লিঙ্ক ও QR")}
+              </div>
+              <p className="text-xs text-slate-500">
+                {t(
+                  "One link and one QR code for all your verified skills, service record, and Credly-style badges.",
+                  "আপনার সকল যাচাইকৃত দক্ষতা, স্বেচ্ছাসেবা এবং ব্যাজের জন্য একটি লিঙ্ক ও একটি QR কোড।"
+                )}
+              </p>
+              <div className="pt-1 flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                <span className="text-xs font-mono text-slate-700 bg-slate-50 border border-slate-200/80 rounded-lg px-2.5 py-1.5 break-all">
+                  {typeof window !== "undefined"
+                    ? `${window.location.origin}/v/${passport.profile.public_slug}`
+                    : `/v/${passport.profile.public_slug}`}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const url = `${window.location.origin}/v/${passport.profile.public_slug}`;
+                    navigator.clipboard?.writeText(url);
+                    setCopiedCode("PASSPORT_URL");
+                    setTimeout(() => setCopiedCode(null), 1800);
+                  }}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#006A4E] hover:bg-[#00523C] text-white text-xs font-semibold cursor-pointer"
+                >
+                  {copiedCode === "PASSPORT_URL" ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>{copiedCode === "PASSPORT_URL" ? t("Copied", "কপি হয়েছে") : t("Copy URL", "লিঙ্ক কপি")}</span>
+                </button>
+              </div>
+            </div>
+            <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200/80 shrink-0">
+              <QRCodeSVG
+                value={
+                  typeof window !== "undefined"
+                    ? `${window.location.origin}/v/${passport.profile.public_slug}`
+                    : `/v/${passport.profile.public_slug}`
+                }
+                size={88}
+                fgColor="#006A4E"
+              />
+            </div>
+          </section>
 
           {/* Collapsible Privacy Bar */}
           {showPrivacy && (
@@ -504,8 +568,8 @@ function DashboardContent() {
                   </h2>
                   <p className="text-xs text-slate-500 mt-0.5">
                     {t(
-                      "Submit a task to get a one-time 6-character code, then switch to the requester to confirm it.",
-                      "কাজ জমা দিয়ে ওয়ান-টাইম কোড নিন এবং অনুরোধকারী হিসেবে নিশ্চিত করুন।"
+                      "Submit a completed task to generate a one-time 6-character code, then share that code with the requester to confirm.",
+                      "সম্পন্ন কাজ জমা দিয়ে ওয়ান-টাইম ৬-অক্ষরের কোড তৈরি করুন এবং নিশ্চিত করার জন্য অনুরোধকারীকে দিন।"
                     )}
                   </p>
                 </div>
@@ -521,11 +585,7 @@ function DashboardContent() {
                   {pendingTasks.map((tk) => {
                     const comp = tk.completion;
                     const codeInfo = comp ? generatedCodes[comp.id] : null;
-                    const savedDemoCode =
-                      comp && typeof window !== "undefined"
-                        ? sessionStorage.getItem(`pasheachi_demo_code_${comp.id}`)
-                        : null;
-                    const activeCode = codeInfo?.code || savedDemoCode;
+                    const activeCode = codeInfo?.code || null;
 
                     return (
                       <div
@@ -581,14 +641,9 @@ function DashboardContent() {
                                 </button>
                               </div>
                             )}
-                            <button
-                              type="button"
-                              onClick={() => switchPersona("user_tanvir")}
-                              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#006A4E] hover:bg-[#00523C] text-white text-xs font-semibold cursor-pointer self-start sm:self-center"
-                            >
-                              <span>{t("Switch to Tanvir & Confirm", "তানভীর হিসেবে নিশ্চিত করুন")}</span>
-                              <ArrowRight className="w-3.5 h-3.5" />
-                            </button>
+                            <span className="text-xs text-slate-500 self-start sm:self-center">
+                              {t("Share this code with the requester to confirm.", "নিশ্চিত করতে অনুরোধকারীকে এই কোডটি দিন।")}
+                            </span>
                           </div>
                         )}
                       </div>
@@ -686,52 +741,68 @@ function DashboardContent() {
             </section>
           )}
 
-          {/* TAB 4: BADGES */}
+          {/* TAB 4: BADGES (Credly-Style Grid — no per-badge QR, single Passport URL & QR) */}
           {activeTab === "badges" && (
             <section className="bg-white rounded-2xl border border-slate-200/80 p-6 space-y-4">
               <div className="flex items-center justify-between">
                 <h2 className="text-sm font-semibold text-slate-900">
-                  {t("Earned Credentials", "অর্জিত ক্রেডেনশিয়াল")}
+                  {t("Earned Badges", "অর্জিত ব্যাজ")}
                 </h2>
                 <Link href="/badges" className="text-xs font-semibold text-[#006A4E] hover:underline">
                   {t("All badges →", "সব ব্যাজ →")}
                 </Link>
               </div>
-              <div className="divide-y divide-slate-100">
-                {passport.badges.map((b: any) => (
-                  <div key={b.id} className="py-3.5 flex items-center justify-between gap-3">
-                    <div className="min-w-0 space-y-1">
-                      <Link
-                        href={`/badges/${b.id}`}
-                        className="font-semibold text-sm text-slate-900 hover:text-[#006A4E] block truncate"
-                      >
-                        {lang === "bn" && b.name_bn ? b.name_bn : b.name}
-                      </Link>
-                      <div className="flex items-center gap-2">
-                        <CredentialStatusBadge status={b.status} />
-                        <span className="text-[11px] font-mono text-slate-400">v{b.criteria_version}</span>
+              {passport.badges.length === 0 ? (
+                <p className="text-xs text-slate-500">
+                  {t("Complete your first confirmed task to unlock your first Credly-style badge.", "আপনার প্রথম ব্যাজ অর্জন করতে প্রথম নিশ্চিত কাজ সম্পন্ন করুন।")}
+                </p>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {passport.badges.map((b: any) => (
+                    <div
+                      key={b.id}
+                      className="rounded-2xl border border-slate-200/80 bg-slate-50/40 p-5 flex flex-col items-center text-center justify-between gap-3"
+                    >
+                      <div className="flex flex-col items-center gap-2">
+                        <CredlyBadge
+                          slug={b.slug || b.badge_slug || "FIRST_HELPING_HAND"}
+                          name={lang === "bn" && b.name_bn ? b.name_bn : b.name}
+                          earned={b.status === "ACTIVE"}
+                          size="md"
+                        />
+                        <Link
+                          href={`/badges/${b.id}`}
+                          className="font-bold text-sm text-slate-900 hover:text-[#006A4E]"
+                        >
+                          {lang === "bn" && b.name_bn ? b.name_bn : b.name}
+                        </Link>
+                        <div className="flex items-center gap-2">
+                          <CredentialStatusBadge status={b.status} />
+                          <span className="text-[11px] font-mono text-slate-400">v{b.criteria_version}</span>
+                        </div>
+                      </div>
+                      <div className="w-full flex items-center justify-center gap-2 pt-2 border-t border-slate-100">
+                        <button
+                          type="button"
+                          onClick={() => toggleBadgeVisibility(b.id, b.visibility)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:text-slate-900 text-xs font-medium cursor-pointer"
+                          title={b.visibility === "public" ? "Hide from public profile" : "Show on public profile"}
+                        >
+                          {b.visibility === "public" ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                          <span>{b.visibility === "public" ? t("Public", "পাবলিক") : t("Hidden", "লুকানো")}</span>
+                        </button>
+                        <Link
+                          href={`/badges/${b.id}`}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#006A4E] hover:bg-[#00523C] text-white text-xs font-semibold"
+                        >
+                          <ShieldCheck className="w-3.5 h-3.5" />
+                          <span>{t("Details", "বিস্তারিত")}</span>
+                        </Link>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => toggleBadgeVisibility(b.id, b.visibility)}
-                        className="p-2 rounded-lg border border-slate-200 bg-white text-slate-500 hover:text-slate-900 cursor-pointer"
-                        title={b.visibility === "public" ? "Hide from public profile" : "Show on public profile"}
-                      >
-                        {b.visibility === "public" ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
-                      </button>
-                      <Link
-                        href={`/badges/${b.id}`}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#006A4E] hover:bg-[#00523C] text-white text-xs font-semibold"
-                      >
-                        <QrCode className="w-3.5 h-3.5" />
-                        <span>QR</span>
-                      </Link>
-                    </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )}
             </section>
           )}
         </>

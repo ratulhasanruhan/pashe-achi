@@ -24,95 +24,10 @@ from app.services.confirmation import hash_confirmation_code
 from app.services.storage import save_private_evidence
 
 
-def seed_demo_data(db: Session) -> None:
-    """Seed PasheAchi skill catalog, 7 deterministic badges, and Ayesha Rahman's 3-minute judging demo story."""
-    if db.query(User).first() is not None:
-        return
-
-    now = utcnow()
-
-    # 1. Approved Partner Organization
-    abc_club = Organization(
-        id="org_abc_youth_club",
-        name="ABC Youth Club",
-        domain="abcyouthclub.org.bd",
-        status="APPROVED",
-        delegated_categories_json=json.dumps(["Education", "Digital Skills"]),
-        verifier_policy="Authorized to attest Digital Literacy and CV Review claims after observed workshop participation.",
-    )
-    db.add(abc_club)
-    db.flush()
-
-    # 2. Demo Users (5 distinct roles from Section 3.1)
-    ayesha = User(
-        id="user_ayesha",
-        auth_subject="sub_ayesha_rahman",
-        email="ayesha@pasheachi.demo",
-        phone="+8801711000001",
-        password_hash=hash_password("demo1234"),
-        role="volunteer",
-        organization_id=abc_club.id,
-        email_verified_at=now - timedelta(days=90),
-        phone_verified_at=now - timedelta(days=88),
-    )
-    tanvir = User(
-        id="user_tanvir",
-        auth_subject="sub_tanvir_ahmed",
-        email="tanvir@pasheachi.demo",
-        phone="+8801711000002",
-        password_hash=hash_password("demo1234"),
-        role="requester",
-        email_verified_at=now - timedelta(days=45),
-        phone_verified_at=now - timedelta(days=44),
-    )
-    nusrat = User(
-        id="user_nusrat",
-        auth_subject="sub_nusrat_reviewer",
-        email="nusrat@pasheachi.demo",
-        password_hash=hash_password("demo1234"),
-        role="reviewer",
-        email_verified_at=now - timedelta(days=120),
-    )
-    partner_verifier = User(
-        id="user_partner_abc",
-        auth_subject="sub_abc_verifier",
-        email="verifier@abcyouthclub.org.bd",
-        password_hash=hash_password("demo1234"),
-        role="org_verifier",
-        organization_id=abc_club.id,
-        email_verified_at=now - timedelta(days=100),
-    )
-    admin_user = User(
-        id="user_admin",
-        auth_subject="sub_pasheachi_admin",
-        email="admin@pasheachi.demo",
-        password_hash=hash_password("demo1234"),
-        role="admin",
-        email_verified_at=now - timedelta(days=180),
-    )
-    db.add_all([ayesha, tanvir, nusrat, partner_verifier, admin_user])
-    db.flush()
-
-    # 3. Volunteer Profile for Ayesha Rahman (Section 4.3)
-    ayesha_profile = VolunteerProfile(
-        user_id=ayesha.id,
-        public_slug="vol_7f29a8c1",
-        display_name="Ayesha Rahman",
-        bio="University student volunteer helping first-generation learners with CV reviews, digital literacy workshops, and beginner coding clinics.",
-        focus_area="Education and Digital Skills",
-        broad_region="Chattogram Division",
-        languages_json=json.dumps(["Bangla", "English"]),
-        visibility="public",
-        show_location=True,
-        show_contact_verified=True,
-        show_organization=True,
-        show_stats=True,
-        consent_published_at=now - timedelta(days=80),
-    )
-    db.add(ayesha_profile)
-
-    # 4. Controlled Skill Catalog with Skill-Specific Rubrics (Section 6.4)
-    skills = [
+def seed_catalog(db: Session) -> None:
+    """Seed the controlled Skill Catalog and 7 deterministic Badge Definitions in all environments (idempotent)."""
+    existing_skills = {s.slug for s in db.query(SkillCatalog.slug).all()}
+    catalog_skills = [
         SkillCatalog(
             id="skill_cv_review",
             slug="cv-review",
@@ -188,107 +103,12 @@ def seed_demo_data(db: Session) -> None:
             }),
         ),
     ]
-    db.add_all(skills)
-    db.flush()
+    for skill in catalog_skills:
+        if skill.slug not in existing_skills:
+            db.add(skill)
 
-    # 5. Ayesha's Skill Claims (Section 4.3 + Section 17 Flutter Demo!)
-    claim_cv = VolunteerSkillClaim(
-        id="claim_ayesha_cv",
-        user_id=ayesha.id,
-        skill_id="skill_cv_review",
-        status="PRACTICAL_DEMONSTRATED",
-        claimed_level="advanced",
-        description="Reviewed 20+ student resumes with anonymized before/after ATS feedback.",
-        visibility="public",
-        assessed_at=now - timedelta(days=30),
-    )
-    claim_dl = VolunteerSkillClaim(
-        id="claim_ayesha_dl",
-        user_id=ayesha.id,
-        skill_id="skill_digital_literacy",
-        status="PARTNER_VERIFIED",
-        claimed_level="advanced",
-        description="Led Bangla mobile-first digital safety and Google Workspace clinics at ABC Youth Club.",
-        visibility="public",
-        verified_org_name=abc_club.name,
-        assessed_at=now - timedelta(days=20),
-    )
-    claim_py = VolunteerSkillClaim(
-        id="claim_ayesha_py",
-        user_id=ayesha.id,
-        skill_id="skill_basic_python",
-        status="AI_ASSISTED_REVIEW",
-        claimed_level="intermediate",
-        description="Mentored beginners on Python loops, functions, and CSV parsing exercises.",
-        visibility="public",
-        assessed_at=now - timedelta(days=10),
-    )
-    claim_flutter = VolunteerSkillClaim(
-        id="claim_ayesha_flutter",
-        user_id=ayesha.id,
-        skill_id="skill_flutter",
-        status="EVIDENCE_SUBMITTED",
-        claimed_level="intermediate",
-        description="Built and maintained a community study tracker app in Flutter & Dart.",
-        visibility="public",
-    )
-    db.add_all([claim_cv, claim_dl, claim_py, claim_flutter])
-    db.flush()
-
-    # Partner Verification record for Digital Literacy
-    db.add(
-        OrganizationVerification(
-            org_id=abc_club.id,
-            user_id=ayesha.id,
-            claim_id=claim_dl.id,
-            category="Digital Skills",
-            status="VERIFIED",
-            evidence_ref="ABC-WORKSHOP-2026-Q3",
-            reviewer_id=partner_verifier.id,
-            note="Observed Ayesha co-facilitate 3 community digital literacy sessions in Chattogram.",
-            verified_at=now - timedelta(days=20),
-        )
-    )
-
-    # Evidence pack for Ayesha's Flutter skill claim (Section 17 demo: Dart STRONG, Widget ADEQUATE, Firebase NOT_SHOWN!)
-    ev1_bytes = b"Dart null-safety async Future Stream repository class model implementation for PasheAchi Study Tracker."
-    ev1_key = save_private_evidence(ev1_bytes, ".txt")
-    ev2_bytes = b"Flutter StatelessWidget and StatefulWidget architecture with Provider layout and responsive Scaffold."
-    ev2_key = save_private_evidence(ev2_bytes, ".txt")
-
-    db.add_all([
-        EvidenceAsset(
-            id="ev_flutter_dart_1",
-            owner_id=ayesha.id,
-            claim_id=claim_flutter.id,
-            object_key=ev1_key,
-            original_filename="dart_repository_sample.txt",
-            mime_type="text/plain",
-            size_bytes=len(ev1_bytes),
-            checksum="demo_sha256_ev1",
-            extracted_text=ev1_bytes.decode("utf-8"),
-            evidence_kind="repo",
-            visibility="private",
-            scan_status="CLEAN",
-        ),
-        EvidenceAsset(
-            id="ev_flutter_widget_2",
-            owner_id=ayesha.id,
-            claim_id=claim_flutter.id,
-            object_key=ev2_key,
-            original_filename="widget_architecture_notes.txt",
-            mime_type="text/plain",
-            size_bytes=len(ev2_bytes),
-            checksum="demo_sha256_ev2",
-            extracted_text=ev2_bytes.decode("utf-8"),
-            evidence_kind="portfolio",
-            visibility="private",
-            scan_status="CLEAN",
-        ),
-    ])
-
-    # 6. Initial Badge Catalogue — all 7 deterministic badges from Section 5.2
-    badges = [
+    existing_badges = {b.slug for b in db.query(BadgeDefinition.slug).all()}
+    catalog_badges = [
         BadgeDefinition(
             id="bdef_first_helping_hand_v1",
             slug="FIRST_HELPING_HAND",
@@ -388,8 +208,195 @@ def seed_demo_data(db: Session) -> None:
             active=True,
         ),
     ]
-    db.add_all(badges)
+    for bdef in catalog_badges:
+        if bdef.slug not in existing_badges:
+            db.add(bdef)
+    db.commit()
+
+
+def seed_demo_data(db: Session) -> None:
+    """Seed PasheAchi skill catalog, 7 deterministic badges, and sample accounts for non-production testing."""
+    seed_catalog(db)
+    if db.query(User).first() is not None:
+        return
+
+    now = utcnow()
+
+    # 1. Approved Partner Organization
+    abc_club = Organization(
+        id="org_abc_youth_club",
+        name="ABC Youth Club",
+        domain="abcyouthclub.org.bd",
+        status="APPROVED",
+        delegated_categories_json=json.dumps(["Education", "Digital Skills"]),
+        verifier_policy="Authorized to attest Digital Literacy and CV Review claims after observed workshop participation.",
+    )
+    db.add(abc_club)
     db.flush()
+
+    # 2. Demo Users (5 distinct roles from Section 3.1)
+    ayesha = User(
+        id="user_ayesha",
+        auth_subject="sub_ayesha_rahman",
+        email="ayesha@pasheachi.demo",
+        phone="+8801711000001",
+        password_hash=hash_password("demo1234"),
+        role="volunteer",
+        organization_id=abc_club.id,
+        email_verified_at=now - timedelta(days=90),
+        phone_verified_at=now - timedelta(days=88),
+    )
+    tanvir = User(
+        id="user_tanvir",
+        auth_subject="sub_tanvir_ahmed",
+        email="tanvir@pasheachi.demo",
+        phone="+8801711000002",
+        password_hash=hash_password("demo1234"),
+        role="requester",
+        email_verified_at=now - timedelta(days=45),
+        phone_verified_at=now - timedelta(days=44),
+    )
+    nusrat = User(
+        id="user_nusrat",
+        auth_subject="sub_nusrat_reviewer",
+        email="nusrat@pasheachi.demo",
+        password_hash=hash_password("demo1234"),
+        role="reviewer",
+        email_verified_at=now - timedelta(days=120),
+    )
+    partner_verifier = User(
+        id="user_partner_abc",
+        auth_subject="sub_abc_verifier",
+        email="verifier@abcyouthclub.org.bd",
+        password_hash=hash_password("demo1234"),
+        role="org_verifier",
+        organization_id=abc_club.id,
+        email_verified_at=now - timedelta(days=100),
+    )
+    admin_user = User(
+        id="user_admin",
+        auth_subject="sub_pasheachi_admin",
+        email="admin@pasheachi.demo",
+        password_hash=hash_password("demo1234"),
+        role="admin",
+        email_verified_at=now - timedelta(days=180),
+    )
+    db.add_all([ayesha, tanvir, nusrat, partner_verifier, admin_user])
+    db.flush()
+
+    # 3. Volunteer Profile for Ayesha Rahman (Section 4.3)
+    ayesha_profile = VolunteerProfile(
+        user_id=ayesha.id,
+        public_slug="vol_7f29a8c1",
+        display_name="Ayesha Rahman",
+        bio="University student volunteer helping first-generation learners with CV reviews, digital literacy workshops, and beginner coding clinics.",
+        focus_area="Education and Digital Skills",
+        broad_region="Chattogram Division",
+        languages_json=json.dumps(["Bangla", "English"]),
+        visibility="public",
+        show_location=True,
+        show_contact_verified=True,
+        show_organization=True,
+        show_stats=True,
+        consent_published_at=now - timedelta(days=80),
+    )
+    db.add(ayesha_profile)
+
+    # 5. Ayesha's Skill Claims (Section 4.3 + Section 17 Flutter Demo!)
+    claim_cv = VolunteerSkillClaim(
+        id="claim_ayesha_cv",
+        user_id=ayesha.id,
+        skill_id="skill_cv_review",
+        status="PRACTICAL_DEMONSTRATED",
+        claimed_level="advanced",
+        description="Reviewed 20+ student resumes with anonymized before/after ATS feedback.",
+        visibility="public",
+        assessed_at=now - timedelta(days=30),
+    )
+    claim_dl = VolunteerSkillClaim(
+        id="claim_ayesha_dl",
+        user_id=ayesha.id,
+        skill_id="skill_digital_literacy",
+        status="PARTNER_VERIFIED",
+        claimed_level="advanced",
+        description="Led Bangla mobile-first digital safety and Google Workspace clinics at ABC Youth Club.",
+        visibility="public",
+        verified_org_name=abc_club.name,
+        assessed_at=now - timedelta(days=20),
+    )
+    claim_py = VolunteerSkillClaim(
+        id="claim_ayesha_py",
+        user_id=ayesha.id,
+        skill_id="skill_basic_python",
+        status="AI_ASSISTED_REVIEW",
+        claimed_level="intermediate",
+        description="Mentored beginners on Python loops, functions, and CSV parsing exercises.",
+        visibility="public",
+        assessed_at=now - timedelta(days=10),
+    )
+    claim_flutter = VolunteerSkillClaim(
+        id="claim_ayesha_flutter",
+        user_id=ayesha.id,
+        skill_id="skill_flutter",
+        status="EVIDENCE_SUBMITTED",
+        claimed_level="intermediate",
+        description="Built and maintained a community study tracker app in Flutter & Dart.",
+        visibility="public",
+    )
+    db.add_all([claim_cv, claim_dl, claim_py, claim_flutter])
+    db.flush()
+
+    # Partner Verification record for Digital Literacy
+    db.add(
+        OrganizationVerification(
+            org_id=abc_club.id,
+            user_id=ayesha.id,
+            claim_id=claim_dl.id,
+            category="Digital Skills",
+            status="VERIFIED",
+            evidence_ref="ABC-WORKSHOP-2026-Q3",
+            reviewer_id=partner_verifier.id,
+            note="Observed Ayesha co-facilitate 3 community digital literacy sessions in Chattogram.",
+            verified_at=now - timedelta(days=20),
+        )
+    )
+
+    # Evidence pack for Ayesha's Flutter skill claim (Section 17 demo: Dart STRONG, Widget ADEQUATE, Firebase NOT_SHOWN!)
+    ev1_bytes = b"Dart null-safety async Future Stream repository class model implementation for PasheAchi Study Tracker."
+    ev1_key = save_private_evidence(ev1_bytes, ".txt")
+    ev2_bytes = b"Flutter StatelessWidget and StatefulWidget architecture with Provider layout and responsive Scaffold."
+    ev2_key = save_private_evidence(ev2_bytes, ".txt")
+
+    db.add_all([
+        EvidenceAsset(
+            id="ev_flutter_dart_1",
+            owner_id=ayesha.id,
+            claim_id=claim_flutter.id,
+            object_key=ev1_key,
+            original_filename="dart_repository_sample.txt",
+            mime_type="text/plain",
+            size_bytes=len(ev1_bytes),
+            checksum="demo_sha256_ev1",
+            extracted_text=ev1_bytes.decode("utf-8"),
+            evidence_kind="repo",
+            visibility="private",
+            scan_status="CLEAN",
+        ),
+        EvidenceAsset(
+            id="ev_flutter_widget_2",
+            owner_id=ayesha.id,
+            claim_id=claim_flutter.id,
+            object_key=ev2_key,
+            original_filename="widget_architecture_notes.txt",
+            mime_type="text/plain",
+            size_bytes=len(ev2_bytes),
+            checksum="demo_sha256_ev2",
+            extracted_text=ev2_bytes.decode("utf-8"),
+            evidence_kind="portfolio",
+            visibility="private",
+            scan_status="CLEAN",
+        ),
+    ])
 
     # 7. Seed 9 requester-confirmed tasks for Ayesha (so confirming task #10 during the live demo unlocks COMMUNITY_BUILDER_10!)
     # Spread across 2 months and 2 categories ("Education" x 5, "Digital Skills" x 4)

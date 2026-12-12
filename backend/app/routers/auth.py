@@ -25,10 +25,11 @@ class RegisterRequest(BaseModel):
     email: EmailStr
     password: str
     display_name: str
+    role: str = "volunteer"  # volunteer | requester
     broad_region: str = "Dhaka Division"
     focus_area: str = "Community Support"
     languages: list[str] = ["Bangla", "English"]
-    publish_publicly: bool = False
+    publish_publicly: bool = True
 
 
 class DemoLoginRequest(BaseModel):
@@ -63,36 +64,48 @@ def register(body: RegisterRequest, db: Session = Depends(get_db)):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="An account with this email already exists")
 
     now = utcnow()
+    safe_role = "requester" if body.role == "requester" else "volunteer"
     user = User(
         auth_subject=f"sub_{secrets.token_hex(8)}",
         email=email,
         password_hash=hash_password(body.password),
-        role="volunteer",
+        role=safe_role,
         email_verified_at=now,
     )
     db.add(user)
     db.flush()
 
-    profile = VolunteerProfile(
-        user_id=user.id,
-        public_slug=f"vol_{secrets.token_hex(4)}",
-        display_name=body.display_name.strip(),
-        focus_area=body.focus_area.strip(),
-        broad_region=body.broad_region.strip(),
-        languages_json=json.dumps(body.languages),
-        visibility="public" if body.publish_publicly else "private",
-        consent_published_at=now if body.publish_publicly else None,
-    )
-    db.add(profile)
-    log_audit(
-        db,
-        actor_type="user",
-        actor_id=user.id,
-        action="VOLUNTEER_ONBOARDED",
-        target_type="volunteer_profile",
-        target_id=user.id,
-        after={"visibility": profile.visibility, "public_slug": profile.public_slug},
-    )
+    if safe_role == "volunteer":
+        profile = VolunteerProfile(
+            user_id=user.id,
+            public_slug=f"vol_{secrets.token_hex(4)}",
+            display_name=body.display_name.strip(),
+            focus_area=body.focus_area.strip(),
+            broad_region=body.broad_region.strip(),
+            languages_json=json.dumps(body.languages),
+            visibility="public" if body.publish_publicly else "private",
+            consent_published_at=now if body.publish_publicly else None,
+        )
+        db.add(profile)
+        log_audit(
+            db,
+            actor_type="user",
+            actor_id=user.id,
+            action="VOLUNTEER_ONBOARDED",
+            target_type="volunteer_profile",
+            target_id=user.id,
+            after={"visibility": profile.visibility, "public_slug": profile.public_slug},
+        )
+    else:
+        log_audit(
+            db,
+            actor_type="user",
+            actor_id=user.id,
+            action="REQUESTER_REGISTERED",
+            target_type="user",
+            target_id=user.id,
+            after={"role": safe_role},
+        )
     db.commit()
     db.refresh(user)
     token = create_access_token(user)

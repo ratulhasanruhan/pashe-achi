@@ -1,42 +1,43 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
-import { ArrowRight, ShieldCheck } from "lucide-react";
-import { apiFetch } from "@/lib/api";
+import { ShieldCheck } from "lucide-react";
 import { useApp } from "@/lib/context";
 
 export default function VerifyIndexPage() {
   const router = useRouter();
   const { t } = useApp();
-  const [credId, setCredId] = useState("");
-  const [sampleBadges, setSampleBadges] = useState<any[]>([]);
-
-  useEffect(() => {
-    apiFetch("/api/v1/volunteers/vol_7f29a8c1", { auth: false })
-      .then((d) => setSampleBadges(d.badges || []))
-      .catch(() => {});
-  }, []);
+  const [query, setQuery] = useState("");
 
   const handleLookup = (e: React.FormEvent) => {
     e.preventDefault();
-    if (credId.trim()) {
-      router.push(`/verify/${encodeURIComponent(credId.trim())}`);
+    const cleaned = query.trim();
+    if (!cleaned) return;
+    if (cleaned.startsWith("vol_")) {
+      router.push(`/v/${encodeURIComponent(cleaned)}`);
+    } else if (cleaned.includes("/v/")) {
+      const slug = cleaned.split("/v/").pop()?.split(/[?#]/)[0];
+      if (slug) router.push(`/v/${encodeURIComponent(slug)}`);
+    } else if (cleaned.includes("/verify/")) {
+      const cid = cleaned.split("/verify/").pop()?.split(/[?#]/)[0];
+      if (cid) router.push(`/verify/${encodeURIComponent(cid)}`);
+    } else {
+      router.push(`/verify/${encodeURIComponent(cleaned)}`);
     }
   };
 
   return (
-    <div className="max-w-2xl mx-auto px-4 sm:px-6 py-12 space-y-8">
+    <div className="max-w-2xl mx-auto px-4 sm:px-6 py-14 space-y-6">
       <div className="bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-8 space-y-5">
         <div className="space-y-1">
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            {t("Verify a Credential", "ক্রেডেনশিয়াল যাচাই করুন")}
+            {t("Verify a Passport or Credential", "পাসপোর্ট বা ক্রেডেনশিয়াল যাচাই করুন")}
           </h1>
           <p className="text-sm text-slate-500">
             {t(
-              "Paste a credential ID or scan any PasheAchi badge QR code. No login needed.",
-              "ক্রেডেনশিয়াল আইডি দিন অথবা যেকোনো ব্যাজ QR স্ক্যান করুন। লগইন প্রয়োজন নেই।"
+              "Enter a volunteer Passport ID (vol_...), a credential ID (cred_...), or paste a PasheAchi link. No login required.",
+              "ভলান্টিয়ার পাসপোর্ট আইডি (vol_...), ক্রেডেনশিয়াল আইডি (cred_...) অথবা লিঙ্ক দিন। লগইন প্রয়োজন নেই।"
             )}
           </p>
         </div>
@@ -44,9 +45,9 @@ export default function VerifyIndexPage() {
         <form onSubmit={handleLookup} className="flex flex-col sm:flex-row gap-2">
           <input
             type="text"
-            value={credId}
-            onChange={(e) => setCredId(e.target.value)}
-            placeholder="cred_..."
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="vol_... or cred_..."
             className="flex-1 rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#006A4E]/30"
           />
           <button
@@ -58,31 +59,6 @@ export default function VerifyIndexPage() {
           </button>
         </form>
       </div>
-
-      {sampleBadges.length > 0 && (
-        <div className="space-y-3">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-            {t("Sample live credentials", "নমুনা স্বাক্ষরিত ক্রেডেনশিয়াল")}
-          </h2>
-          <div className="bg-white rounded-2xl border border-slate-200/80 divide-y divide-slate-100">
-            {sampleBadges.map((b) => (
-              <Link
-                key={b.id}
-                href={`/verify/${b.credential_id}`}
-                className="group flex items-center justify-between p-4 hover:bg-slate-50 transition-colors first:rounded-t-2xl last:rounded-b-2xl"
-              >
-                <div>
-                  <div className="text-sm font-semibold text-slate-900 group-hover:text-[#006A4E]">
-                    {b.name}
-                  </div>
-                  <div className="text-xs font-mono text-slate-400">{b.credential_id}</div>
-                </div>
-                <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-[#006A4E]" />
-              </Link>
-            ))}
-          </div>
-        </div>
-      )}
     </div>
   );
 }

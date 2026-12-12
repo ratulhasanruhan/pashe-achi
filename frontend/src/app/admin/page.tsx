@@ -8,7 +8,7 @@ import { useApp } from "@/lib/context";
 import { CredentialStatusBadge } from "@/components/StatusBadge";
 
 export default function AdminConsolePage() {
-  const { user, t, switchPersona } = useApp();
+  const { user, t } = useApp();
   const [overview, setOverview] = useState<any>(null);
   const [tab, setTab] = useState<"credentials" | "rules" | "audit">("credentials");
   const [banner, setBanner] = useState<{ type: "success" | "error"; text: string } | null>(null);
@@ -112,13 +112,12 @@ export default function AdminConsolePage() {
         </div>
 
         {user.role !== "admin" ? (
-          <button
-            type="button"
-            onClick={() => switchPersona("user_admin")}
-            className="px-4 py-2 rounded-xl bg-[#006A4E] text-white text-xs font-semibold cursor-pointer self-start"
+          <Link
+            href="/login"
+            className="px-4 py-2 rounded-xl bg-[#006A4E] text-white text-xs font-semibold self-start"
           >
-            {t("Switch to Admin", "অ্যাডমিন ভূমিকায় যান")}
-          </button>
+            {t("Sign in as Admin", "অ্যাডমিন হিসেবে সাইন ইন")}
+          </Link>
         ) : (
           <button
             type="button"

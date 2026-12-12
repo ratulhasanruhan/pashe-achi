@@ -1,13 +1,14 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { AlertTriangle, CheckCircle2, ExternalLink, ShieldAlert } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { useApp } from "@/lib/context";
 import { RubricLevelBadge, SkillStatusBadge } from "@/components/StatusBadge";
 
 export default function ReviewerConsolePage() {
-  const { user, t, switchPersona } = useApp();
+  const { user, t } = useApp();
   const [queue, setQueue] = useState<any>(null);
   const [partnerData, setPartnerData] = useState<any>(null);
   const [tab, setTab] = useState<"assessments" | "appeals" | "partner">("assessments");
@@ -112,26 +113,14 @@ export default function ReviewerConsolePage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => switchPersona("user_nusrat")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer ${
-              user.role === "reviewer" ? "bg-[#006A4E] text-white border-[#006A4E]" : "bg-white text-slate-700 border-slate-200"
-            }`}
+        {user.role !== "reviewer" && user.role !== "org_verifier" && (
+          <Link
+            href="/login"
+            className="px-4 py-2 rounded-xl bg-[#006A4E] text-white text-xs font-semibold self-start"
           >
-            Nusrat (Reviewer)
-          </button>
-          <button
-            type="button"
-            onClick={() => switchPersona("user_partner_abc")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer ${
-              user.role === "org_verifier" ? "bg-[#006A4E] text-white border-[#006A4E]" : "bg-white text-slate-700 border-slate-200"
-            }`}
-          >
-            ABC Youth Club
-          </button>
-        </div>
+            {t("Sign in as Reviewer", "পর্যালোচক হিসেবে সাইন ইন")}
+          </Link>
+        )}
       </div>
 
       {banner && (
