@@ -13,8 +13,15 @@ def _normalize_database_url(url: str) -> str:
 
 
 db_url = _normalize_database_url(settings.database_url)
-connect_args = {"check_same_thread": False} if db_url.startswith("sqlite") else {}
-engine = create_engine(db_url, connect_args=connect_args, future=True)
+if db_url.startswith("sqlite"):
+    engine = create_engine(db_url, connect_args={"check_same_thread": False}, future=True)
+else:
+    engine = create_engine(
+        db_url,
+        pool_pre_ping=True,
+        pool_recycle=300,
+        future=True,
+    )
 
 if db_url.startswith("sqlite"):
     @event.listens_for(engine, "connect")

@@ -13,5 +13,6 @@ frontend/out/
 frontend/.env*.local
 
 # OS / misc
+.env.aws
 .DS_Store
 *.log

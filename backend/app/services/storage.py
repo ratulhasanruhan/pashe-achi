@@ -84,16 +84,54 @@ def sniff_and_validate_upload(content: bytes, declared_mime: str, filename: str)
     return checksum, "CLEAN"
 
 
+def _use_s3() -> bool:
+    return settings.storage_backend.lower() == "s3" or bool(settings.aws_s3_bucket.strip())
+
+
+def _get_s3_client():
+    import boto3
+
+    kwargs = {"region_name": settings.aws_region}
+    if settings.aws_s3_endpoint_url.strip():
+        kwargs["endpoint_url"] = settings.aws_s3_endpoint_url.strip()
+    return boto3.client("s3", **kwargs)
+
+
+def _s3_bucket() -> str:
+    return settings.aws_s3_bucket.strip() or settings.private_storage_bucket
+
+
 def save_private_evidence(content: bytes, extension: str = ".bin") -> str:
-    """Save file bytes under a random opaque object key in private storage."""
+    """Save file bytes under a random opaque object key in private storage (local disk or AWS S3)."""
     safe_ext = "".join(c for c in extension if c.isalnum() or c == ".")[:10] or ".bin"
     object_key = f"ev_{secrets.token_hex(12)}{safe_ext}"
+    if _use_s3():
+        client = _get_s3_client()
+        client.put_object(
+            Bucket=_s3_bucket(),
+            Key=f"private_evidence/{object_key}",
+            Body=content,
+            ServerSideEncryption="AES256",
+        )
+        return object_key
     dest = PRIVATE_STORAGE_DIR / object_key
     dest.write_bytes(content)
     return object_key
 
 
 def read_private_evidence(object_key: str) -> bytes:
+    if _use_s3():
+        from botocore.exceptions import ClientError
+
+        client = _get_s3_client()
+        try:
+            resp = client.get_object(Bucket=_s3_bucket(), Key=f"private_evidence/{object_key}")
+            return resp["Body"].read()
+        except ClientError as exc:
+            code = exc.response.get("Error", {}).get("Code", "")
+            if code in ("NoSuchKey", "404", "NotFound"):
+                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Evidence object not found")
+            raise
     path = (PRIVATE_STORAGE_DIR / object_key).resolve()
     if not str(path).startswith(str(PRIVATE_STORAGE_DIR.resolve())) or not path.exists():
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Evidence object not found")

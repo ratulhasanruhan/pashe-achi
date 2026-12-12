@@ -21,7 +21,12 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     jwt_exp_minutes: int = 720
     signed_url_secret: str = "pasheachi-dev-signed-url-secret-change-in-production"
+    storage_backend: str = "local"  # local | s3
     private_storage_bucket: str = "pasheachi-evidence-private"
+    aws_s3_bucket: str = ""
+    aws_region: str = "ap-southeast-1"
+    aws_s3_endpoint_url: str = ""
+    cors_origins: str = ""
     ai_provider: str = "local-rubric"  # local-rubric | openai | anthropic
     ai_api_key: str = ""
     ai_model: str = "pasheachi-rubric-analyzer-v1"
