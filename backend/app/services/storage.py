@@ -138,6 +138,27 @@ def read_private_evidence(object_key: str) -> bytes:
     return path.read_bytes()
 
 
+def extract_text_with_textract(content: bytes, mime_type: str) -> str:
+    """Optionally extract OCR text from uploaded PNG/JPEG/PDF evidence using Amazon Textract."""
+    if not settings.aws_enable_textract:
+        return ""
+    if mime_type not in ("image/png", "image/jpeg", "application/pdf"):
+        return ""
+    try:
+        import boto3
+
+        client = boto3.client("textract", region_name=settings.aws_region)
+        resp = client.detect_document_text(Document={"Bytes": content})
+        lines = [
+            block["Text"]
+            for block in resp.get("Blocks", [])
+            if block.get("BlockType") == "LINE" and block.get("Text")
+        ]
+        return "\n".join(lines)[:4000]
+    except Exception:
+        return ""
+
+
 def create_signed_evidence_token(evidence_id: str, viewer_user_id: str, ttl_seconds: int = 300) -> Tuple[str, int]:
     """Create a short-lived HMAC-signed token for owner/reviewer-only evidence preview."""
     exp = int(time.time()) + ttl_seconds

@@ -1,0 +1,190 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: PasheAchi AWS Stack - EC2, Private Encrypted S3 Evidence Bucket, Least-Privilege IAM Role for Bedrock and Textract, and Auto-HTTPS
+
+Parameters:
+  InstanceType:
+    Type: String
+    Default: t3.small
+    AllowedValues:
+      - t3.micro
+      - t3.small
+      - t3.medium
+    Description: EC2 instance type (t3.micro for Free Tier, t3.small recommended for production)
+  DomainName:
+    Type: String
+    Default: ""
+    Description: Optional domain name for automatic HTTPS via Caddy (leave blank for HTTP on EC2 IP)
+  KeyPairName:
+    Type: String
+    Default: ""
+    Description: Optional EC2 SSH key pair name (leave blank to use AWS Systems Manager Session Manager)
+  EnableBedrockAI:
+    Type: String
+    Default: "true"
+    AllowedValues:
+      - "true"
+      - "false"
+    Description: Enable Amazon Bedrock Converse API for AI skill rubric review
+  EnableTextractOCR:
+    Type: String
+    Default: "true"
+    AllowedValues:
+      - "true"
+      - "false"
+    Description: Enable Amazon Textract OCR for uploaded certificate images and PDFs
+  UbuntuAmiId:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id
+    Description: Latest Ubuntu 24.04 LTS AMI resolved via SSM
+
+Conditions:
+  HasKeyPair: !Not [!Equals [!Ref KeyPairName, ""]]
+
+Resources:
+  EvidenceBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      VersioningConfiguration:
+        Status: Enabled
+
+  AppInstanceRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ec2.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore
+      Policies:
+        - PolicyName: PasheAchiLeastPrivilegePolicy
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: PrivateEvidenceS3Access
+                Effect: Allow
+                Action:
+                  - s3:PutObject
+                  - s3:GetObject
+                Resource: !Sub "${EvidenceBucket.Arn}/private_evidence/*"
+              - Sid: BedrockConverseAccess
+                Effect: Allow
+                Action:
+                  - bedrock:InvokeModel
+                Resource:
+                  - !Sub "arn:aws:bedrock:${AWS::Region}::foundation-model/*"
+                  - !Sub "arn:aws:bedrock:*:${AWS::AccountId}:inference-profile/*"
+              - Sid: TextractOcrAccess
+                Effect: Allow
+                Action:
+                  - textract:DetectDocumentText
+                Resource: "*"
+
+  AppInstanceProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles:
+        - !Ref AppInstanceRole
+
+  AppSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: PasheAchi web security group (HTTP and HTTPS)
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          CidrIp: 0.0.0.0/0
+        - IpProtocol: tcp
+          FromPort: 443
+          ToPort: 443
+          CidrIp: 0.0.0.0/0
+
+  AppInstance:
+    Type: AWS::EC2::Instance
+    Properties:
+      InstanceType: !Ref InstanceType
+      ImageId: !Ref UbuntuAmiId
+      IamInstanceProfile: !Ref AppInstanceProfile
+      SecurityGroupIds:
+        - !Ref AppSecurityGroup
+      KeyName: !If [HasKeyPair, !Ref KeyPairName, !Ref "AWS::NoValue"]
+      MetadataOptions:
+        HttpTokens: required
+      BlockDeviceMappings:
+        - DeviceName: /dev/sda1
+          Ebs:
+            VolumeSize: 20
+            VolumeType: gp3
+            Encrypted: true
+      Tags:
+        - Key: Name
+          Value: pasheachi-app
+      UserData:
+        Fn::Base64: !Sub |
+          #!/bin/bash
+          set -euxo pipefail
+          apt-get update -y
+          apt-get install -y git curl openssl
+          git clone https://github.com/ratulhasanruhan/pashe-achi.git /opt/pashe-achi
+          cd /opt/pashe-achi
+          if [ -n "${DomainName}" ]; then
+            SITE_ADDR="${DomainName}"
+            BASE_URL="https://${DomainName}"
+          else
+            TOKEN=$(curl -sX PUT "http://169.254.169.254/latest/api/token" -H "X-aws-ec2-metadata-token-ttl-seconds: 21600")
+            PUBLIC_IP=$(curl -sH "X-aws-ec2-metadata-token: $TOKEN" http://169.254.169.254/latest/meta-data/public-ipv4)
+            SITE_ADDR=":80"
+            BASE_URL="http://$PUBLIC_IP"
+          fi
+          AI_MODE="local-rubric"
+          if [ "${EnableBedrockAI}" = "true" ]; then
+            AI_MODE="bedrock"
+          fi
+          cat > .env.aws <<EOF
+          SITE_ADDRESS=$SITE_ADDR
+          PUBLIC_BASE_URL=$BASE_URL
+          API_BASE_URL=$BASE_URL
+          CREDENTIAL_VERIFY_BASE_URL=$BASE_URL/verify
+          APP_ENV=staging
+          POSTGRES_DB=pasheachi
+          POSTGRES_USER=pasheachi
+          POSTGRES_PASSWORD=$(openssl rand -hex 16)
+          JWT_SECRET=$(openssl rand -hex 32)
+          SIGNED_URL_SECRET=$(openssl rand -hex 32)
+          ISSUER_KEY_ID=pasheachi-key-2026-01
+          STORAGE_BACKEND=s3
+          AWS_S3_BUCKET=${EvidenceBucket}
+          AWS_REGION=${AWS::Region}
+          AWS_ENABLE_TEXTRACT=${EnableTextractOCR}
+          BEDROCK_MODEL_ID=apac.amazon.nova-lite-v1:0
+          AI_PROVIDER=$AI_MODE
+          EOF
+          chmod 600 .env.aws
+          ./deploy/aws/deploy-ec2.sh "${DomainName}"
+
+Outputs:
+  InstanceId:
+    Description: EC2 Instance ID
+    Value: !Ref AppInstance
+  PublicIP:
+    Description: EC2 Public IP Address
+    Value: !GetAtt AppInstance.PublicIp
+  AppURL:
+    Description: PasheAchi Application URL
+    Value: !Sub "http://${AppInstance.PublicIp}"
+  EvidenceBucketName:
+    Description: Private Encrypted S3 Bucket for Volunteer Evidence
+    Value: !Ref EvidenceBucket

@@ -20,6 +20,7 @@ from app.services.audit import log_audit
 from app.services.auth import get_current_user
 from app.services.storage import (
     create_signed_evidence_token,
+    extract_text_with_textract,
     read_private_evidence,
     save_private_evidence,
     sniff_and_validate_upload,
@@ -287,6 +288,10 @@ async def upload_skill_evidence(
         if declared_mime in ("text/plain", "text/markdown", "application/json"):
             file_text = raw_bytes.decode("utf-8", errors="ignore")
             extracted = f"{extracted}\n{file_text}".strip() if extracted else file_text
+        elif declared_mime in ("image/png", "image/jpeg", "application/pdf"):
+            ocr_text = extract_text_with_textract(raw_bytes, declared_mime)
+            if ocr_text:
+                extracted = f"{extracted}\n[OCR] {ocr_text}".strip() if extracted else f"[OCR] {ocr_text}"
         size_bytes = len(raw_bytes)
     else:
         if not notes_text.strip():

@@ -24,10 +24,12 @@ class Settings(BaseSettings):
     storage_backend: str = "local"  # local | s3
     private_storage_bucket: str = "pasheachi-evidence-private"
     aws_s3_bucket: str = ""
-    aws_region: str = "ap-southeast-1"
+    aws_region: str = "ap-south-1"
     aws_s3_endpoint_url: str = ""
+    aws_enable_textract: bool = False
+    bedrock_model_id: str = "apac.amazon.nova-lite-v1:0"
     cors_origins: str = ""
-    ai_provider: str = "local-rubric"  # local-rubric | openai | anthropic
+    ai_provider: str = "local-rubric"  # local-rubric | bedrock | openai | anthropic
     ai_api_key: str = ""
     ai_model: str = "pasheachi-rubric-analyzer-v1"
     ai_prompt_version: str = "skill-review-v1"
