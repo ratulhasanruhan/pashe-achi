@@ -8,7 +8,7 @@ from sqlalchemy import text
 from app.config import settings
 from app.database import Base, SessionLocal, engine
 from app.routers import admin_review, auth, badges_verify, passport, skills, tasks
-from app.seed import seed_catalog, seed_demo_data
+from app.seed import seed_catalog, seed_community_showcase, seed_demo_data
 from app.services.storage import _use_s3
 
 _db_initialized = False
@@ -22,7 +22,9 @@ def init_db_once() -> None:
     db = SessionLocal()
     try:
         seed_catalog(db)
-        if settings.app_env != "production":
+        if settings.app_env == "production":
+            seed_community_showcase(db)
+        else:
             seed_demo_data(db)
     finally:
         db.close()

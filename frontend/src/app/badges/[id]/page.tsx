@@ -4,8 +4,10 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowLeft, ChevronDown, ExternalLink, ShieldCheck } from "lucide-react";
+import { LinkedInIcon } from "@/components/LinkedInIcon";
 import { apiFetch } from "@/lib/api";
 import { useApp } from "@/lib/context";
+import { buildLinkedInAddCertUrl } from "@/lib/linkedin";
 import { CredentialStatusBadge } from "@/components/StatusBadge";
 import { CredlyBadge } from "@/components/CredlyBadge";
 
@@ -72,14 +74,33 @@ export default function BadgeAwardDetailPage() {
 
           <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-2">
             {data.credential && (
-              <Link
-                href={`/verify/${data.credential.id}`}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#006A4E] hover:bg-[#00523C] text-white text-xs font-semibold"
-              >
-                <ShieldCheck className="w-3.5 h-3.5" />
-                <span>{t("Verify Cryptographic Proof", "ডিজিটাল স্বাক্ষর যাচাই")}</span>
-                <ExternalLink className="w-3 h-3" />
-              </Link>
+              <>
+                <Link
+                  href={`/verify/${data.credential.id}`}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#006A4E] hover:bg-[#00523C] text-white text-xs font-semibold"
+                >
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  <span>{t("Verify Cryptographic Proof", "ডিজিটাল স্বাক্ষর যাচাই")}</span>
+                  <ExternalLink className="w-3 h-3" />
+                </Link>
+                <a
+                  href={buildLinkedInAddCertUrl({
+                    name: data.name,
+                    certUrl:
+                      typeof window !== "undefined"
+                        ? `${window.location.origin}/verify/${data.credential.id}`
+                        : data.credential.verify_url,
+                    certId: data.credential.id,
+                    issuedAt: data.awarded_at,
+                  })}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0A66C2] hover:bg-[#004182] text-white text-xs font-semibold"
+                >
+                  <LinkedInIcon className="w-3.5 h-3.5" />
+                  <span>{t("Add to LinkedIn Profile", "LinkedIn-এ যুক্ত করুন")}</span>
+                </a>
+              </>
             )}
             {user?.public_slug && (
               <Link

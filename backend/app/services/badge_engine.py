@@ -199,6 +199,56 @@ def evaluate_rule_for_volunteer(
             "rule_version": badge_def.rule_version,
         }
 
+    if rule_type == "community_bridge":
+        # Helped others (at least 1 confirmed task as volunteer) AND confirmed at least 1 help request posted by self
+        helped_count = len(valid_tasks)
+        requested_confirmed = (
+            db.query(TaskCompletion)
+            .join(HelpRequest, HelpRequest.id == TaskCompletion.request_id)
+            .filter(
+                HelpRequest.requester_id == user_id,
+                TaskCompletion.completion_status == "CONFIRMED",
+            )
+            .count()
+        )
+        eligible = helped_count >= 1 and requested_confirmed >= 1
+        return eligible, {
+            "confirmed_tasks": helped_count,
+            "requested_confirmed": requested_confirmed,
+            "required_tasks": 1,
+            "rule_version": badge_def.rule_version,
+        }
+
+    if rule_type == "verified_specialist":
+        min_skills = int(criteria.get("min_skills", 1))
+        verified_claims = (
+            db.query(VolunteerSkillClaim)
+            .filter(
+                VolunteerSkillClaim.user_id == user_id,
+                VolunteerSkillClaim.status.in_(["PRACTICAL_DEMONSTRATED", "PARTNER_VERIFIED"]),
+            )
+            .all()
+        )
+        eligible = len(verified_claims) >= min_skills
+        return eligible, {
+            "verified_skills": len(verified_claims),
+            "required_skills": min_skills,
+            "rule_version": badge_def.rule_version,
+        }
+
+    if rule_type == "trust_steward":
+        min_tasks = int(criteria.get("min_tasks", 10))
+        profile = db.query(VolunteerProfile).filter(VolunteerProfile.user_id == user_id).first()
+        is_public = bool(profile and profile.visibility == "public")
+        eligible = len(valid_tasks) >= min_tasks and not has_safety_hold and is_public
+        return eligible, {
+            "confirmed_tasks": len(valid_tasks),
+            "required_tasks": min_tasks,
+            "safety_clear": not has_safety_hold,
+            "public_passport": is_public,
+            "rule_version": badge_def.rule_version,
+        }
+
     return False, {"error": f"Unknown rule_type: {rule_type}", "rule_version": badge_def.rule_version}
 
 

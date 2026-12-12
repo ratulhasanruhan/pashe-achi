@@ -93,12 +93,104 @@ def seed_catalog(db: Session) -> None:
             slug="community-first-aid",
             name="Community First Aid Awareness",
             name_bn="প্রাথমিক চিকিৎসা সচেতনতা",
-            category="Health & Safety",
+            category="Health & Emergency Relief",
             rubric_version="first-aid-v1",
             is_regulated=True,
             rubric_json=json.dumps({
                 "criteria": [
                     {"key": "authorized_training", "label": "Authorized Training Record", "keywords": ["red crescent", "certificate", "trainer", "authorized"], "missing_hint": "authorized training certificate for human review"},
+                ]
+            }),
+        ),
+        SkillCatalog(
+            id="skill_tutoring",
+            slug="academic-tutoring",
+            name="Academic Tutoring (SSC / HSC / Univ)",
+            name_bn="শিক্ষা ও টিউটরিং সহায়তা",
+            category="Education & Tutoring",
+            rubric_version="tutoring-v1",
+            rubric_json=json.dumps({
+                "criteria": [
+                    {"key": "lesson_clarity", "label": "Lesson Clarity", "keywords": ["lesson", "example", "worksheet", "math", "science", "explain"], "missing_hint": "sample study note or worked example"},
+                    {"key": "student_support", "label": "Learner Support", "keywords": ["practice", "feedback", "exam", "revision", "student"], "missing_hint": "short summary of learner progress"},
+                ]
+            }),
+        ),
+        SkillCatalog(
+            id="skill_disaster_relief",
+            slug="disaster-relief-coordination",
+            name="Disaster & Relief Coordination",
+            name_bn="দুর্যোগ ও ত্রাণ সমন্বয়",
+            category="Health & Emergency Relief",
+            rubric_version="relief-v1",
+            rubric_json=json.dumps({
+                "criteria": [
+                    {"key": "logistics", "label": "Relief Logistics & Safety", "keywords": ["distribution", "checklist", "flood", "shelter", "coordination", "volunteer"], "missing_hint": "anonymized distribution checklist or field report"},
+                ]
+            }),
+        ),
+        SkillCatalog(
+            id="skill_environment",
+            slug="environmental-action",
+            name="Environmental & Climate Action",
+            name_bn="পরিবেশ ও জলবায়ু কার্যক্রম",
+            category="Environment & Sustainability",
+            rubric_version="env-v1",
+            rubric_json=json.dumps({
+                "criteria": [
+                    {"key": "field_action", "label": "Documented Green Initiative", "keywords": ["tree", "plantation", "cleanup", "plastic", "waste", "community"], "missing_hint": "cleanup/plantation summary or community plan"},
+                ]
+            }),
+        ),
+        SkillCatalog(
+            id="skill_translation",
+            slug="bangla-english-translation",
+            name="Bangla–English Translation & Writing",
+            name_bn="বাংলা–ইংরেজি অনুবাদ ও লেখালেখি",
+            category="Arts, Culture & Translation",
+            rubric_version="translation-v1",
+            rubric_json=json.dumps({
+                "criteria": [
+                    {"key": "accuracy", "label": "Bilingual Accuracy & Clarity", "keywords": ["translation", "bangla", "english", "document", "guide", "subtitle"], "missing_hint": "short redacted bilingual sample"},
+                ]
+            }),
+        ),
+        SkillCatalog(
+            id="skill_elder_care",
+            slug="elder-accessibility-support",
+            name="Elder & Accessibility Support",
+            name_bn="বয়স্ক ও বিশেষ চাহিদাসম্পন্ন সহায়তা",
+            category="Elder & Family Care",
+            rubric_version="elder-v1",
+            rubric_json=json.dumps({
+                "criteria": [
+                    {"key": "care_respect", "label": "Respectful Assistance", "keywords": ["elder", "senior", "accessibility", "escort", "reading", "assistance"], "missing_hint": "brief reflection or organization confirmation"},
+                ]
+            }),
+        ),
+        SkillCatalog(
+            id="skill_event_org",
+            slug="community-event-organizing",
+            name="Community Event & Drive Organizing",
+            name_bn="কমিউনিটি ইভেন্ট ও ক্যাম্পেইন পরিচালনা",
+            category="Civic & Community Action",
+            rubric_version="event-v1",
+            rubric_json=json.dumps({
+                "criteria": [
+                    {"key": "planning", "label": "Event Planning & Execution", "keywords": ["event", "blood drive", "workshop", "schedule", "volunteers", "attendance"], "missing_hint": "event schedule or organizer summary"},
+                ]
+            }),
+        ),
+        SkillCatalog(
+            id="skill_financial_lit",
+            slug="personal-finance-literacy",
+            name="Personal Finance & Micro-Business Guidance",
+            name_bn="ব্যক্তিগত অর্থায়ন ও ক্ষুদ্র ব্যবসা পরামর্শ",
+            category="Career & Mentorship",
+            rubric_version="finlit-v1",
+            rubric_json=json.dumps({
+                "criteria": [
+                    {"key": "budgeting", "label": "Practical Budgeting Guidance", "keywords": ["budget", "savings", "bookkeeping", "micro-business", "mobile banking"], "missing_hint": "simple budgeting sheet or guide"},
                 ]
             }),
         ),
@@ -204,6 +296,104 @@ def seed_catalog(db: Session) -> None:
             criteria_text="At least 50 confirmed tasks across at least 2 categories with no unresolved serious safety finding.",
             criteria_text_bn="কমপক্ষে ২টি বিভাগে ৫০টি নিশ্চিতকৃত কাজ এবং কোনো অমীমাংসিত নিরাপত্তা অভিযোগ নেই।",
             criteria_json=json.dumps({"rule_type": "confirmed_tasks_min", "min_tasks": 50, "min_categories": 2, "require_no_safety_finding": True}),
+            rule_version="1.0",
+            active=True,
+        ),
+        BadgeDefinition(
+            id="bdef_rising_helper_5_v1",
+            slug="RISING_HELPER_5",
+            name="Rising Helper",
+            name_bn="উদীয়মান সহায়ক",
+            family="Contribution milestones",
+            description="Completed 5 requester-confirmed community help sessions across any field.",
+            description_bn="যেকোনো ক্ষেত্রে ৫টি অনুরোধকারী-নিশ্চিতকৃত সহায়তা সম্পন্ন করেছেন।",
+            criteria_text="At least 5 distinct requester-confirmed completed tasks.",
+            criteria_text_bn="কমপক্ষে ৫টি ভিন্ন অনুরোধকারী-নিশ্চিতকৃত সম্পন্ন কাজ।",
+            criteria_json=json.dumps({"rule_type": "confirmed_tasks_min", "min_tasks": 5}),
+            rule_version="1.0",
+            active=True,
+        ),
+        BadgeDefinition(
+            id="bdef_impact_leader_25_v1",
+            slug="IMPACT_LEADER_25",
+            name="Impact Leader",
+            name_bn="ইমপ্যাক্ট লিডার",
+            family="Contribution milestones",
+            description="Delivered 25 requester-confirmed acts of community service.",
+            description_bn="২৫টি অনুরোধকারী-নিশ্চিতকৃত কমিউনিটি সেবা প্রদান করেছেন।",
+            criteria_text="At least 25 distinct requester-confirmed tasks with a clear safety record.",
+            criteria_text_bn="নিরাপদ রেকর্ডসহ কমপক্ষে ২৫টি নিশ্চিতকৃত কাজ।",
+            criteria_json=json.dumps({"rule_type": "confirmed_tasks_min", "min_tasks": 25, "require_no_safety_finding": True}),
+            rule_version="1.0",
+            active=True,
+        ),
+        BadgeDefinition(
+            id="bdef_cross_field_ally_v1",
+            slug="CROSS_FIELD_ALLY",
+            name="Cross-Field Ally",
+            name_bn="বহুমুখী সহায়ক",
+            family="Community breadth",
+            description="Stepped up to help neighbors across at least 3 different fields.",
+            description_bn="কমপক্ষে ৩টি ভিন্ন ক্ষেত্রে কমিউনিটিকে সহায়তা করেছেন।",
+            criteria_text="At least 3 confirmed tasks spanning 3 or more distinct help categories.",
+            criteria_text_bn="কমপক্ষে ৩টি ভিন্ন বিভাগে ৩টি নিশ্চিতকৃত কাজ।",
+            criteria_json=json.dumps({"rule_type": "confirmed_tasks_min", "min_tasks": 3, "min_categories": 3}),
+            rule_version="1.0",
+            active=True,
+        ),
+        BadgeDefinition(
+            id="bdef_community_bridge_v1",
+            slug="COMMUNITY_BRIDGE",
+            name="Community Bridge",
+            name_bn="কমিউনিটি সেতু",
+            family="Mutual aid",
+            description="Embodies mutual aid by both helping others and confirming help received from peers.",
+            description_bn="অন্যকে সাহায্য করা এবং কমিউনিটির সহায়তা নিশ্চিত করা — উভয় ভূমিকায় অবদান রেখেছেন।",
+            criteria_text="At least 1 confirmed task helped as a volunteer AND at least 1 help request confirmed as a requester.",
+            criteria_text_bn="স্বেচ্ছাসেবক হিসেবে কমপক্ষে ১টি এবং অনুরোধকারী হিসেবে কমপক্ষে ১টি নিশ্চিতকৃত কাজ।",
+            criteria_json=json.dumps({"rule_type": "community_bridge"}),
+            rule_version="1.0",
+            active=True,
+        ),
+        BadgeDefinition(
+            id="bdef_rapid_responder_5_v1",
+            slug="RAPID_RESPONDER_5",
+            name="Rapid Responder",
+            name_bn="দ্রুত সহায়ক",
+            family="Reliability",
+            description="Consistently answered community calls for help across multiple needs.",
+            description_bn="একাধিক প্রয়োজনে দ্রুত কমিউনিটির পাশে দাঁড়িয়েছেন।",
+            criteria_text="At least 5 confirmed tasks across 2 or more categories.",
+            criteria_text_bn="কমপক্ষে ২টি বিভাগে ৫টি নিশ্চিতকৃত কাজ।",
+            criteria_json=json.dumps({"rule_type": "confirmed_tasks_min", "min_tasks": 5, "min_categories": 2}),
+            rule_version="1.0",
+            active=True,
+        ),
+        BadgeDefinition(
+            id="bdef_verified_specialist_v1",
+            slug="VERIFIED_SPECIALIST",
+            name="Verified Specialist",
+            name_bn="যাচাইকৃত বিশেষজ্ঞ",
+            family="Skill and practice",
+            description="Demonstrated practical or partner-verified competence in at least one skill.",
+            description_bn="কমপক্ষে একটি দক্ষতায় ব্যবহারিক বা অংশীদার-যাচাইকৃত যোগ্যতা অর্জন করেছেন।",
+            criteria_text="At least 1 skill claim at PRACTICAL_DEMONSTRATED or PARTNER_VERIFIED status.",
+            criteria_text_bn="কমপক্ষে ১টি দক্ষতা ব্যবহারিক প্রমাণিত বা অংশীদার-যাচাইকৃত পর্যায়ে।",
+            criteria_json=json.dumps({"rule_type": "verified_specialist", "min_skills": 1}),
+            rule_version="1.0",
+            active=True,
+        ),
+        BadgeDefinition(
+            id="bdef_trust_steward_v1",
+            slug="TRUST_STEWARD",
+            name="Trust Steward",
+            name_bn="আস্থার অভিভাবক",
+            family="Community impact",
+            description="Maintained a public, transparent Passport with 10+ confirmed tasks and zero safety incidents.",
+            description_bn="কোনো নিরাপত্তা অভিযোগ ছাড়াই ১০+ নিশ্চিত কাজসহ স্বচ্ছ পাবলিক পাসপোর্ট।",
+            criteria_text="Public Passport enabled, at least 10 confirmed tasks, and zero unresolved safety reports.",
+            criteria_text_bn="পাবলিক পাসপোর্ট সক্রিয়, কমপক্ষে ১০টি নিশ্চিত কাজ এবং শূন্য নিরাপত্তা অভিযোগ।",
+            criteria_json=json.dumps({"rule_type": "trust_steward", "min_tasks": 10}),
             rule_version="1.0",
             active=True,
         ),
@@ -514,3 +704,247 @@ def seed_demo_data(db: Session) -> None:
     # COMMUNITY_BUILDER_10 is at 9/10 — ready to unlock live when Task #10 is confirmed!
     evaluate_and_award_badges_for_user(db, ayesha.id, actor_id="system")
     db.commit()
+
+
+def seed_community_showcase(db: Session) -> None:
+    """
+    Idempotently seeds realistic cross-field community data (open help requests + verified member passports)
+    so a fresh deployment is immediately vibrant and browsable across all fields.
+    """
+    seed_catalog(db)
+    if db.query(HelpRequest).filter(HelpRequest.status == "OPEN").count() >= 3:
+        return
+
+    now = utcnow()
+    showcase_members = [
+        {
+            "id": "member_ayesha",
+            "email": "ayesha.community@pasheachi.org",
+            "slug": "vol_7f29a8c1",
+            "name": "Ayesha Rahman",
+            "region": "Dhaka Division",
+            "focus": "Education, Career Mentoring & Community Relief",
+            "bio": "Community mentor helping students with CVs, tutoring, flood-relief checklists, and bilingual guides.",
+        },
+        {
+            "id": "member_mehedi",
+            "email": "mehedi.community@pasheachi.org",
+            "slug": "vol_3a91c4e2",
+            "name": "Mehedi Hasan",
+            "region": "Chattogram Division",
+            "focus": "Environment, Civic Action & Elder Support",
+            "bio": "Neighborhood organizer running weekend tree-planting drives, river cleanups, and senior citizen tech help.",
+        },
+        {
+            "id": "member_farhana",
+            "email": "farhana.community@pasheachi.org",
+            "slug": "vol_8d42b1f9",
+            "name": "Farhana Akter",
+            "region": "Sylhet Division",
+            "focus": "Health Awareness, Translation & Family Support",
+            "bio": "Public health graduate translating community health notices into plain Bangla and supporting local clinics.",
+        },
+    ]
+
+    users_map = {}
+    for m in showcase_members:
+        u = db.query(User).filter(User.email == m["email"]).first()
+        if not u:
+            u = User(
+                id=m["id"],
+                auth_subject=f"sub_{m['id']}",
+                email=m["email"],
+                password_hash=hash_password("PasheAchi#2026"),
+                role="volunteer",
+                email_verified_at=now - timedelta(days=90),
+            )
+            db.add(u)
+            db.flush()
+            db.add(
+                VolunteerProfile(
+                    user_id=u.id,
+                    public_slug=m["slug"],
+                    display_name=m["name"],
+                    bio=m["bio"],
+                    focus_area=m["focus"],
+                    broad_region=m["region"],
+                    languages_json=json.dumps(["Bangla", "English"]),
+                    visibility="public",
+                    show_stats=True,
+                    show_skills=True,
+                    show_badges=True,
+                    consent_published_at=now - timedelta(days=80),
+                )
+            )
+            db.flush()
+        users_map[m["id"]] = u
+
+    ayesha = users_map["member_ayesha"]
+    mehedi = users_map["member_mehedi"]
+    farhana = users_map["member_farhana"]
+
+    # Seed verified skill claims for Ayesha & Mehedi if missing
+    if db.query(VolunteerSkillClaim).filter(VolunteerSkillClaim.user_id == ayesha.id).count() == 0:
+        db.add_all([
+            VolunteerSkillClaim(
+                user_id=ayesha.id,
+                skill_id="skill_cv_review",
+                self_assessed_level="advanced",
+                description="Reviewed 30+ student and scholarship CVs.",
+                status="PRACTICAL_DEMONSTRATED",
+                visibility="public",
+            ),
+            VolunteerSkillClaim(
+                user_id=ayesha.id,
+                skill_id="skill_tutoring",
+                self_assessed_level="advanced",
+                description="HSC English and university admission tutoring.",
+                status="PRACTICAL_DEMONSTRATED",
+                visibility="public",
+            ),
+            VolunteerSkillClaim(
+                user_id=mehedi.id,
+                skill_id="skill_environment",
+                self_assessed_level="advanced",
+                description="Coordinated neighborhood cleanup and tree plantation drives.",
+                status="PRACTICAL_DEMONSTRATED",
+                visibility="public",
+            ),
+            VolunteerSkillClaim(
+                user_id=farhana.id,
+                skill_id="skill_translation",
+                self_assessed_level="advanced",
+                description="Translated maternal health and flood safety leaflets into plain Bangla.",
+                status="PRACTICAL_DEMONSTRATED",
+                visibility="public",
+            ),
+        ])
+        db.flush()
+
+    # Seed confirmed cross-field tasks so showcase members earn rich Credly-style signed badges!
+    if db.query(TaskCompletion).filter(TaskCompletion.volunteer_id == ayesha.id).count() == 0:
+        confirmed_specs = [
+            (ayesha.id, mehedi.id, "HSC Physics Revision Checklist", "Education & Tutoring", 55),
+            (ayesha.id, farhana.id, "Scholarship CV & Motivation Letter Review", "Career & Mentorship", 48),
+            (ayesha.id, mehedi.id, "Flood Relief Family Supply Inventory Sheet", "Health & Emergency Relief", 40),
+            (ayesha.id, farhana.id, "Neighborhood Plastic-Free Market Awareness", "Environment & Sustainability", 32),
+            (ayesha.id, mehedi.id, "Helping Senior Neighbor Set Up Online Utility Bill", "Elder & Family Care", 25),
+            (ayesha.id, farhana.id, "Bangla Translation of Community Clinic Notice", "Arts, Culture & Translation", 18),
+            (ayesha.id, mehedi.id, "Small Shopkeeper Excel Bookkeeping Setup", "Technology & Digital", 14),
+            (ayesha.id, farhana.id, "Local Blood Donation Drive Volunteer Roster", "Civic & Community Action", 10),
+            (ayesha.id, mehedi.id, "Undergraduate Internship Mock Interview", "Career & Mentorship", 6),
+            (ayesha.id, farhana.id, "First-Year University Study Plan Session", "Education & Tutoring", 3),
+            # Mehedi helps Ayesha (also unlocks Community Bridge for Ayesha!)
+            (mehedi.id, ayesha.id, "Weekend Rooftop Composting & Tree Sapling Setup", "Environment & Sustainability", 20),
+            (mehedi.id, farhana.id, "Ward Park Cleanup Volunteer Coordination", "Civic & Community Action", 12),
+            (mehedi.id, ayesha.id, "Wheelchair Ramp Accessibility Check for Community Hall", "Elder & Family Care", 7),
+            # Farhana helps Mehedi
+            (farhana.id, mehedi.id, "Plain-Bangla Dengue Prevention Flyer Translation", "Health & Emergency Relief", 15),
+            (farhana.id, ayesha.id, "Bilingual Subtitles for Youth Science Video", "Arts, Culture & Translation", 9),
+        ]
+        for idx, (vol_id, req_id, title, cat, days_ago) in enumerate(confirmed_specs, start=1):
+            ts = now - timedelta(days=days_ago)
+            hr = HelpRequest(
+                requester_id=req_id,
+                assigned_volunteer_id=vol_id,
+                title=title,
+                category=cat,
+                description=f"Community help session: {title}.",
+                status="CONFIRMED",
+                created_at=ts - timedelta(hours=2),
+            )
+            db.add(hr)
+            db.flush()
+            tc = TaskCompletion(
+                request_id=hr.id,
+                volunteer_id=vol_id,
+                completion_status="CONFIRMED",
+                completion_note=f"Completed {title}.",
+                estimated_minutes=35,
+                completed_at=ts,
+                confirmed_at=ts + timedelta(minutes=10),
+            )
+            db.add(tc)
+            db.flush()
+            salt = f"showcase_salt_{idx}"
+            db.add(
+                RequesterConfirmation(
+                    completion_id=tc.id,
+                    code_hash=hash_confirmation_code("LIVE99", salt),
+                    salt=salt,
+                    expires_at=ts + timedelta(minutes=15),
+                    attempts=0,
+                    confirmed_by_requester_id=req_id,
+                    confirmed_at=ts + timedelta(minutes=10),
+                )
+            )
+        db.flush()
+
+        for uid in (ayesha.id, mehedi.id, farhana.id):
+            evaluate_and_award_badges_for_user(db, uid, actor_id="system")
+
+    # Seed 8 diverse OPEN community help requests across ALL fields!
+    open_requests = [
+        (
+            farhana.id,
+            "Translate a 1-page maternal nutrition leaflet into simple Bangla",
+            "Arts, Culture & Translation",
+            "Our local clinic in Sylhet has an English nutrition handout for new mothers. Looking for a volunteer to help translate it into clear, everyday Bangla (~30 min).",
+        ),
+        (
+            mehedi.id,
+            "Need 2 volunteers to plan a Saturday morning neighborhood canal cleanup",
+            "Environment & Sustainability",
+            "Organizing a 1-hour community cleanup near Halishahar. Need help drafting a simple safety checklist and volunteer sign-up plan.",
+        ),
+        (
+            ayesha.id,
+            "SSC Mathematics quadratic equations practice session for a 10th grader",
+            "Education & Tutoring",
+            "Helping a neighborhood student prepare for upcoming SSC mock exams. Looking for a friendly volunteer to walk through 5 practice problems (~30 min).",
+        ),
+        (
+            mehedi.id,
+            "Help a senior neighbor set up Bangla voice typing & scam-call blocking",
+            "Elder & Family Care",
+            "My elderly uncle wants to message family easily in Bangla and avoid spam calls on Android. Looking for a patient 20-minute walkthrough.",
+        ),
+        (
+            farhana.id,
+            "Organize a blood-donor contact checklist for a university campus drive",
+            "Health & Emergency Relief",
+            "Preparing a privacy-safe volunteer coordination sheet for next week's Red Crescent campus blood donation camp.",
+        ),
+        (
+            ayesha.id,
+            "Mock job interview & CV polish for a first-generation graduate",
+            "Career & Mentorship",
+            "Recent graduate applying for entry-level NGO and operations roles. Would love 25 minutes of constructive CV feedback and 3 practice questions.",
+        ),
+        (
+            mehedi.id,
+            "Simple Google Sheet for tracking a women's tailoring cooperative's monthly orders",
+            "Technology & Digital",
+            "A 6-member neighborhood tailoring group wants a clean, mobile-friendly spreadsheet to track orders, fabric costs, and monthly savings.",
+        ),
+        (
+            farhana.id,
+            "Coordinate winter blanket collection drop-off schedule for 3 wards",
+            "Civic & Community Action",
+            "Putting together a simple weekend collection timetable and volunteer shift list for our winter warm-clothes drive.",
+        ),
+    ]
+    for req_id, title, cat, desc in open_requests:
+        if not db.query(HelpRequest).filter(HelpRequest.title == title).first():
+            db.add(
+                HelpRequest(
+                    requester_id=req_id,
+                    title=title,
+                    category=cat,
+                    description=desc,
+                    status="OPEN",
+                )
+            )
+
+    db.commit()
+

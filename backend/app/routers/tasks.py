@@ -6,7 +6,8 @@ from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import HelpRequest, TaskCompletion, User
+from app.models import HelpRequest, TaskCompletion, User, VolunteerBadge, VolunteerProfile, VolunteerSkillClaim
+from app.services.ai_engine import assist_help_request, generate_passport_impact_summary
 from app.services.auth import get_current_user
 from app.services.badge_engine import evaluate_and_award_badges_for_user
 from app.services.confirmation import (
@@ -243,3 +244,68 @@ def confirm_task_completion(
         "confirmed_at": completion.confirmed_at.isoformat(),
         "newly_awarded_badges": newly_awarded,
     }
+
+
+class AssistRequestBody(BaseModel):
+    raw_text: str
+
+
+@router.post("/ai/assist-request")
+def ai_assist_help_request(body: AssistRequestBody):
+    """AI Help Request Assistant: rewrites rough Bangla/English notes into clear, privacy-safe help requests."""
+    if not body.raw_text or not body.raw_text.strip():
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Please enter a short description first")
+    return assist_help_request(body.raw_text)
+
+
+@router.post("/ai/passport-summary")
+def ai_passport_summary(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Generates a grounded LinkedIn/CV impact summary strictly from the user's verified Passport records."""
+    profile = db.query(VolunteerProfile).filter(VolunteerProfile.user_id == current_user.id).first()
+    if not profile:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Passport profile not found")
+
+    confirmed = (
+        db.query(TaskCompletion)
+        .filter(
+            TaskCompletion.volunteer_id == current_user.id,
+            TaskCompletion.completion_status == "CONFIRMED",
+        )
+        .all()
+    )
+    categories = sorted(
+        {
+            hr.category
+            for tc in confirmed
+            if (hr := db.get(HelpRequest, tc.request_id)) is not None
+        }
+    )
+    skills = [
+        cl.skill.name
+        for cl in db.query(VolunteerSkillClaim).filter(VolunteerSkillClaim.user_id == current_user.id).all()
+        if cl.skill
+    ]
+    badges = [
+        vb.badge_definition.name
+        for vb in db.query(VolunteerBadge)
+        .filter(VolunteerBadge.user_id == current_user.id, VolunteerBadge.status == "ACTIVE")
+        .all()
+        if vb.badge_definition
+    ]
+    from app.config import settings as app_settings
+
+    public_url = f"{app_settings.public_base_url.rstrip('/')}/v/{profile.public_slug}"
+    return generate_passport_impact_summary(
+        display_name=profile.display_name,
+        focus_area=profile.focus_area,
+        broad_region=profile.broad_region,
+        confirmed_tasks=len(confirmed),
+        categories=categories,
+        skills=skills,
+        badges=badges,
+        public_url=public_url,
+    )
+

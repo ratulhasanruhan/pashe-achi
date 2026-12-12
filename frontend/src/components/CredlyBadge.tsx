@@ -22,6 +22,14 @@ const PALETTES: Record<
     label: "STARTER",
     glyph: "hand",
   },
+  RISING_HELPER_5: {
+    from: "#059669",
+    to: "#065F46",
+    accent: "#D1FAE5",
+    ribbon: "#047857",
+    label: "5+ TASKS",
+    glyph: "spark",
+  },
   COMMUNITY_BUILDER_10: {
     from: "#0F766E",
     to: "#115E59",
@@ -29,6 +37,22 @@ const PALETTES: Record<
     ribbon: "#0D9488",
     label: "10+ TASKS",
     glyph: "builder",
+  },
+  IMPACT_LEADER_25: {
+    from: "#C2410C",
+    to: "#7C2D12",
+    accent: "#FED7AA",
+    ribbon: "#9A3412",
+    label: "25+ TASKS",
+    glyph: "flame",
+  },
+  COMMUNITY_CHAMPION_50: {
+    from: "#B91C1C",
+    to: "#7F1D1D",
+    accent: "#FDE047",
+    ribbon: "#991B1B",
+    label: "CHAMPION",
+    glyph: "crown",
   },
   CONSISTENT_HELPER: {
     from: "#1D4ED8",
@@ -62,13 +86,45 @@ const PALETTES: Record<
     label: "AUTHOR",
     glyph: "book",
   },
-  COMMUNITY_CHAMPION_50: {
-    from: "#B91C1C",
-    to: "#7F1D1D",
-    accent: "#FDE047",
-    ribbon: "#991B1B",
-    label: "CHAMPION",
-    glyph: "crown",
+  CROSS_FIELD_ALLY: {
+    from: "#0E7490",
+    to: "#164E63",
+    accent: "#A5F3FC",
+    ribbon: "#0891B2",
+    label: "3+ FIELDS",
+    glyph: "compass",
+  },
+  COMMUNITY_BRIDGE: {
+    from: "#BE185D",
+    to: "#831843",
+    accent: "#FBCFE8",
+    ribbon: "#9D174D",
+    label: "BRIDGE",
+    glyph: "bridge",
+  },
+  RAPID_RESPONDER_5: {
+    from: "#4338CA",
+    to: "#312E81",
+    accent: "#C7D2FE",
+    ribbon: "#4F46E5",
+    label: "RESPONDER",
+    glyph: "bolt",
+  },
+  VERIFIED_SPECIALIST: {
+    from: "#A16207",
+    to: "#713F12",
+    accent: "#FEF08A",
+    ribbon: "#CA8A04",
+    label: "SPECIALIST",
+    glyph: "shield",
+  },
+  TRUST_STEWARD: {
+    from: "#0F172A",
+    to: "#1E293B",
+    accent: "#6EE7B7",
+    ribbon: "#065F46",
+    label: "STEWARD",
+    glyph: "shield",
   },
 };
 
@@ -130,6 +186,45 @@ function BadgeGlyph({ glyph, color }: { glyph: string; color: string }) {
           fill={color}
         />
       );
+    case "bolt":
+      return <path d="M67 42 L51 62 H63 L60 78 L77 57 H65 Z" fill={color} />;
+    case "compass":
+      return (
+        <g fill="none" stroke={color} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="64" cy="60" r="15" />
+          <polygon points="64,49 69,60 64,71 59,60" fill={color} stroke="none" />
+        </g>
+      );
+    case "bridge":
+      return (
+        <g fill="none" stroke={color} strokeWidth="3.2" strokeLinecap="round">
+          <path d="M44 68 C50 52 78 52 84 68" />
+          <line x1="44" y1="68" x2="84" y2="68" />
+          <line x1="56" y1="58" x2="56" y2="68" />
+          <line x1="72" y1="58" x2="72" y2="68" />
+        </g>
+      );
+    case "shield":
+      return (
+        <g fill="none" stroke={color} strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M64 43 L79 49 V60 C79 69 72 74 64 77 C56 74 49 69 49 60 V49 Z" />
+          <path d="M58 60 L62.5 64.5 L71 55.5" />
+        </g>
+      );
+    case "flame":
+      return (
+        <path
+          d="M64 43 C70 50 75 55 75 63 C75 70 70 75 64 75 C58 75 53 70 53 63 C53 58 56 54 59 51 C59 55 61 57 63 57 C62 52 63 47 64 43 Z"
+          fill={color}
+        />
+      );
+    case "spark":
+      return (
+        <path
+          d="M64 42 L68 55 L81 59 L68 63 L64 76 L60 63 L47 59 L60 55 Z"
+          fill={color}
+        />
+      );
     default:
       return (
         <path
@@ -180,7 +275,6 @@ export function CredlyBadge({
           </linearGradient>
         </defs>
 
-        {/* Outer Credly Hexagonal Shield */}
         <polygon
           points="64,6 114,34 114,94 64,122 14,94 14,34"
           fill={`url(#${gradId})`}
@@ -188,7 +282,6 @@ export function CredlyBadge({
           strokeWidth="3"
         />
 
-        {/* Inner Decorative Hex Ring */}
         <polygon
           points="64,14 106,38 106,90 64,114 22,90 22,38"
           fill="none"
@@ -197,7 +290,6 @@ export function CredlyBadge({
           strokeWidth="2"
         />
 
-        {/* Issuer Micro-Header */}
         <text
           x="64"
           y="33"
@@ -211,14 +303,12 @@ export function CredlyBadge({
           PASHEACHI
         </text>
 
-        {/* Center Emblem */}
         <BadgeGlyph glyph={palette.glyph} color="#FFFFFF" />
 
-        {/* Bottom Credly Ribbon */}
         <rect
-          x="26"
+          x="24"
           y="85"
-          width="76"
+          width="80"
           height="17"
           rx="8.5"
           fill={ribbonColor}
@@ -230,15 +320,14 @@ export function CredlyBadge({
           y="96.5"
           textAnchor="middle"
           fill="#FFFFFF"
-          fontSize="8.5"
+          fontSize="8"
           fontWeight="800"
-          letterSpacing="1.2"
+          letterSpacing="1.1"
           fontFamily="system-ui, sans-serif"
         >
           {ribbonText}
         </text>
 
-        {/* Earned Verified Check Seal */}
         {earned && (
           <g>
             <circle cx="100" cy="28" r="11" fill="#FFFFFF" />

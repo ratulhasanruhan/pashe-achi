@@ -17,9 +17,12 @@ import {
   QrCode,
   Settings2,
   ShieldCheck,
+  Sparkles,
 } from "lucide-react";
+import { LinkedInIcon } from "@/components/LinkedInIcon";
 import { apiFetch } from "@/lib/api";
 import { useApp } from "@/lib/context";
+import { buildLinkedInAddCertUrl, buildLinkedInShareUrl } from "@/lib/linkedin";
 import { CredentialStatusBadge, SkillStatusBadge } from "@/components/StatusBadge";
 import { TrustDimensionsGrid } from "@/components/TrustDimensionsGrid";
 import { CredlyBadge } from "@/components/CredlyBadge";
@@ -51,6 +54,25 @@ function DashboardContent() {
   const [newSkillSlug, setNewSkillSlug] = useState("");
   const [newSkillLevel, setNewSkillLevel] = useState("intermediate");
   const [newSkillDesc, setNewSkillDesc] = useState("");
+
+  // AI LinkedIn/CV Impact Summary state
+  const [aiSummary, setAiSummary] = useState<{ linkedin_headline: string; impact_summary: string; provider: string } | null>(null);
+  const [aiSummaryLoading, setAiSummaryLoading] = useState(false);
+
+  const handleGenerateAiSummary = async () => {
+    setAiSummaryLoading(true);
+    try {
+      const res = await apiFetch<{ linkedin_headline: string; impact_summary: string; provider: string }>(
+        "/api/v1/ai/passport-summary",
+        { method: "POST" }
+      );
+      setAiSummary(res);
+    } catch (err: any) {
+      setBanner({ type: "error", text: err.message });
+    } finally {
+      setAiSummaryLoading(false);
+    }
+  };
 
   useEffect(() => {
     const tabParam = searchParams.get("tab") as TabKey | null;
@@ -410,7 +432,64 @@ function DashboardContent() {
                   {copiedCode === "PASSPORT_URL" ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                   <span>{copiedCode === "PASSPORT_URL" ? t("Copied", "কপি হয়েছে") : t("Copy URL", "লিঙ্ক কপি")}</span>
                 </button>
+                <a
+                  href={buildLinkedInShareUrl(
+                    typeof window !== "undefined"
+                      ? `${window.location.origin}/v/${passport.profile.public_slug}`
+                      : `/v/${passport.profile.public_slug}`
+                  )}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#0A66C2] hover:bg-[#004182] text-white text-xs font-semibold"
+                >
+                  <LinkedInIcon className="w-3.5 h-3.5" />
+                  <span>{t("Share on LinkedIn", "LinkedIn-এ শেয়ার")}</span>
+                </a>
+                <a
+                  href={buildLinkedInAddCertUrl({
+                    name: "PasheAchi Verified Community Volunteer Passport",
+                    certUrl:
+                      typeof window !== "undefined"
+                        ? `${window.location.origin}/v/${passport.profile.public_slug}`
+                        : `/v/${passport.profile.public_slug}`,
+                    certId: passport.profile.public_slug,
+                  })}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#0A66C2]/30 bg-white hover:bg-blue-50 text-[#0A66C2] text-xs font-semibold"
+                >
+                  <LinkedInIcon className="w-3.5 h-3.5" />
+                  <span>{t("Add to LinkedIn", "LinkedIn-এ যুক্ত")}</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={handleGenerateAiSummary}
+                  disabled={aiSummaryLoading}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#F2F9F6] border border-[#006A4E]/25 hover:bg-[#E8F4F0] text-[#006A4E] text-xs font-semibold cursor-pointer disabled:opacity-50"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>{aiSummaryLoading ? t("Writing...", "লিখছে...") : t("AI LinkedIn Bio", "AI LinkedIn বায়ো")}</span>
+                </button>
               </div>
+              {aiSummary && (
+                <div className="mt-3 p-3.5 rounded-xl bg-[#F2F9F6] border border-[#006A4E]/20 text-left space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold text-[#006A4E]">{aiSummary.linkedin_headline}</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(`${aiSummary.linkedin_headline}\n\n${aiSummary.impact_summary}`);
+                        setCopiedCode("AI_BIO");
+                        setTimeout(() => setCopiedCode(null), 1800);
+                      }}
+                      className="text-[11px] font-semibold text-[#006A4E] hover:underline cursor-pointer shrink-0"
+                    >
+                      {copiedCode === "AI_BIO" ? t("Copied!", "কপি হয়েছে!") : t("Copy", "কপি")}
+                    </button>
+                  </div>
+                  <p className="text-xs text-slate-700 leading-relaxed">{aiSummary.impact_summary}</p>
+                </div>
+              )}
             </div>
             <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200/80 shrink-0">
               <QRCodeSVG

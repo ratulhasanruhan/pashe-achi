@@ -3,17 +3,20 @@
 import React, { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowRight, HandHeart, MapPin, Plus, X } from "lucide-react";
+import { ArrowRight, HandHeart, MapPin, Plus, Sparkles, X } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { useApp } from "@/lib/context";
 
 const CATEGORIES = [
   "All",
-  "Education",
-  "Digital Skills",
-  "Career & CV",
-  "Health & Safety",
-  "Community Support",
+  "Education & Tutoring",
+  "Career & Mentorship",
+  "Technology & Digital",
+  "Health & Emergency Relief",
+  "Environment & Sustainability",
+  "Elder & Family Care",
+  "Arts, Culture & Translation",
+  "Civic & Community Action",
 ];
 
 function HelpBoardContent() {
@@ -32,13 +35,20 @@ function HelpBoardContent() {
   const [showCreate, setShowCreate] = useState(openNewParam);
   const [banner, setBanner] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
-  // Create form state
+  // Create form + AI assistant state
   const [title, setTitle] = useState("");
   const [reqCategory, setReqCategory] = useState(
-    initialCategory !== "All" && CATEGORIES.includes(initialCategory) ? initialCategory : "Education"
+    initialCategory !== "All" && CATEGORIES.includes(initialCategory)
+      ? initialCategory
+      : "Civic & Community Action"
   );
+  const [customCategory, setCustomCategory] = useState("");
   const [description, setDescription] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  const [aiDraft, setAiDraft] = useState("");
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiNotice, setAiNotice] = useState<string | null>(null);
 
   const loadOpen = useCallback(async () => {
     setLoading(true);
@@ -59,6 +69,39 @@ function HelpBoardContent() {
     loadOpen();
   }, [loadOpen]);
 
+  const handleAiAssist = async () => {
+    const input = (aiDraft || description || title).trim();
+    if (!input) {
+      setAiNotice(t("Type a rough idea first (English or Bangla).", "প্রথমে সংক্ষেপে আপনার প্রয়োজন লিখুন।"));
+      return;
+    }
+    setAiLoading(true);
+    setAiNotice(null);
+    try {
+      const res = await apiFetch<any>("/api/v1/ai/assist-request", {
+        method: "POST",
+        auth: false,
+        body: JSON.stringify({ raw_text: input }),
+      });
+      setTitle(res.suggested_title || title);
+      if (CATEGORIES.includes(res.suggested_category)) {
+        setReqCategory(res.suggested_category);
+      }
+      setDescription(res.improved_description || description);
+      setAiNotice(
+        res.pii_warning ||
+          t(
+            `AI formatted your request & suggested category "${res.suggested_category}" (${res.provider}).`,
+            `AI আপনার অনুরোধটি সুন্দরভাবে সাজিয়ে "${res.suggested_category}" বিভাগে যুক্ত করেছে।`
+          )
+      );
+    } catch (err: any) {
+      setAiNotice(err.message);
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) {
@@ -68,22 +111,26 @@ function HelpBoardContent() {
     setSubmitting(true);
     setBanner(null);
     try {
+      const finalCategory =
+        reqCategory === "Other" && customCategory.trim() ? customCategory.trim() : reqCategory;
       await apiFetch("/api/v1/tasks", {
         method: "POST",
         body: JSON.stringify({
           title: title.trim(),
-          category: reqCategory,
+          category: finalCategory,
           description: description.trim(),
         }),
       });
       setTitle("");
       setDescription("");
+      setAiDraft("");
+      setAiNotice(null);
       setShowCreate(false);
       setBanner({
         type: "success",
         text: t(
-          "Help request posted! Once a volunteer helps you, confirm their 6-character code from your Passport → Tasks tab.",
-          "সহায়তার অনুরোধ পোস্ট হয়েছে! কোনো ভলান্টিয়ার সাহায্য করলে আপনার পাসপোর্ট → কাজ ট্যাব থেকে ৬-অক্ষরের কোড নিশ্চিত করুন।"
+          "Help request posted! Once a volunteer helps you, confirm their 6-character code from My Passport → Tasks.",
+          "সহায়তার অনুরোধ পোস্ট হয়েছে! কোনো ভলান্টিয়ার সাহায্য করলে আমার পাসপোর্ট → কাজ থেকে ৬-অক্ষরের কোড নিশ্চিত করুন।"
         ),
       });
       await loadOpen();
@@ -118,8 +165,8 @@ function HelpBoardContent() {
           </h1>
           <p className="text-sm text-slate-500 mt-0.5">
             {t(
-              "Request help when you need it, or claim an open request to help someone and earn verified Credly-style badges.",
-              "প্রয়োজনে সহায়তা চান, অথবা খোলা অনুরোধে সাহায্য করে যাচাইকৃত ব্যাজ অর্জন করুন।"
+              "Open to every field — education, health, environment, elder care, translation, career, tech, or any community need.",
+              "যেকোনো ক্ষেত্রে সহায়তা চান বা সাহায্য করুন — শিক্ষা, স্বাস্থ্য, পরিবেশ, বয়স্ক সহায়তা, অনুবাদ, ক্যারিয়ার বা যেকোনো প্রয়োজন।"
             )}
           </p>
         </div>
@@ -152,7 +199,7 @@ function HelpBoardContent() {
         </div>
       )}
 
-      {/* Post a Help Request Form */}
+      {/* Post a Help Request Form with AI Assistant */}
       {showCreate && (
         <form
           onSubmit={handleCreate}
@@ -160,30 +207,60 @@ function HelpBoardContent() {
         >
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-bold text-slate-900">
-              {t("Post a Help Request", "নতুন সহায়তার অনুরোধ পোস্ট করুন")}
+              {t("Post a Help Request (Any Field)", "নতুন সহায়তার অনুরোধ পোস্ট করুন (যেকোনো ক্ষেত্র)")}
             </h2>
             <span className="text-[11px] text-slate-400">
               {t("Only your display name and broad region are shown.", "শুধু নাম ও অঞ্চল দেখানো হবে।")}
             </span>
           </div>
 
+          {/* AI Request Assistant Bar */}
+          <div className="p-3.5 rounded-xl bg-[#F2F9F6] border border-[#006A4E]/20 space-y-2">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-[#006A4E]">
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>{t("AI Request Assistant (English or বাংলা)", "AI সহায়তা লেখক (ইংরেজি বা বাংলা)")}</span>
+            </div>
+            <div className="flex flex-col sm:flex-row gap-2">
+              <input
+                type="text"
+                value={aiDraft}
+                onChange={(e) => setAiDraft(e.target.value)}
+                placeholder={t(
+                  "Describe roughly what you need (e.g., 'Need someone to translate a health leaflet to Bangla')...",
+                  "সংক্ষেপে লিখুন কী সাহায্য দরকার (যেমন: 'একটা স্বাস্থ্য লিফলেট বাংলায় অনুবাদ দরকার')..."
+                )}
+                className="flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#006A4E]/30"
+              />
+              <button
+                type="button"
+                onClick={handleAiAssist}
+                disabled={aiLoading}
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#006A4E] hover:bg-[#00523C] text-white text-xs font-semibold cursor-pointer disabled:opacity-50 shrink-0"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>{aiLoading ? t("Thinking...", "সাজাচ্ছে...") : t("AI Improve & Categorize", "AI দিয়ে সাজান")}</span>
+              </button>
+            </div>
+            {aiNotice && <p className="text-[11px] text-[#00523C] font-medium">{aiNotice}</p>}
+          </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="sm:col-span-2">
               <label className="block text-xs font-medium text-slate-700 mb-1">
-                {t("What do you need help with?", "কী বিষয়ে সহায়তা প্রয়োজন?")}
+                {t("Title", "শিরোনাম")}
               </label>
               <input
                 type="text"
                 required
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder={t("e.g., Review my university scholarship CV", "যেমন: আমার স্কলারশিপ সিভি পর্যালোচনা")}
+                placeholder={t("e.g., Weekend neighborhood tree plantation planning", "যেমন: এলাকার গাছ লাগানো ক্যাম্পেইন পরিকল্পনা")}
                 className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#006A4E]/30"
               />
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1">
-                {t("Category", "বিভাগ")}
+                {t("Field / Category", "ক্ষেত্র / বিভাগ")}
               </label>
               <select
                 value={reqCategory}
@@ -195,9 +272,21 @@ function HelpBoardContent() {
                     {c}
                   </option>
                 ))}
+                <option value="Other">{t("Other (custom field)", "অন্যান্য (নিজস্ব ক্ষেত্র)")}</option>
               </select>
             </div>
           </div>
+
+          {reqCategory === "Other" && (
+            <input
+              type="text"
+              required
+              value={customCategory}
+              onChange={(e) => setCustomCategory(e.target.value)}
+              placeholder={t("Enter your field or topic (e.g., Animal Welfare, Sports, Agriculture)", "আপনার ক্ষেত্র লিখুন (যেমন: প্রাণী সুরক্ষা, কৃষি, খেলাধুলা)")}
+              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+            />
+          )}
 
           <div>
             <label className="block text-xs font-medium text-slate-700 mb-1">
@@ -209,7 +298,7 @@ function HelpBoardContent() {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder={t(
-                "Describe the help you need, preferred language (Bangla/English), and expected duration (~30 min).",
+                "Describe the help needed, preferred language (Bangla/English), and expected duration.",
                 "আপনার প্রয়োজনীয় সহায়তা, পছন্দের ভাষা এবং আনুমানিক সময় লিখুন।"
               )}
               className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#006A4E]/30"
@@ -262,14 +351,8 @@ function HelpBoardContent() {
         <div className="bg-white rounded-2xl border border-slate-200/80 p-10 text-center space-y-3">
           <HandHeart className="w-8 h-8 text-[#006A4E] mx-auto" />
           <h2 className="text-base font-bold text-slate-900">
-            {t("No open requests in this category yet", "এই বিভাগে এখনো কোনো খোলা অনুরোধ নেই")}
+            {t("No open requests in this field yet", "এই ক্ষেত্রে এখনো কোনো খোলা অনুরোধ নেই")}
           </h2>
-          <p className="text-xs text-slate-500 max-w-md mx-auto">
-            {t(
-              "Need a CV review, coding help, digital literacy tip, or study mentoring? Post the first request and a community volunteer can help.",
-              "সিভি পর্যালোচনা, কোডিং সহায়তা বা পড়াশোনায় সাহায্য দরকার? প্রথম অনুরোধ পোস্ট করুন।"
-            )}
-          </p>
           <button
             type="button"
             onClick={() => (user ? setShowCreate(true) : router.push("/onboarding"))}

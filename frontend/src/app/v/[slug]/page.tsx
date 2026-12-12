@@ -12,8 +12,10 @@ import {
   MapPin,
   ShieldCheck,
 } from "lucide-react";
+import { LinkedInIcon } from "@/components/LinkedInIcon";
 import { apiFetch } from "@/lib/api";
 import { useApp } from "@/lib/context";
+import { buildLinkedInAddCertUrl, buildLinkedInShareUrl } from "@/lib/linkedin";
 import { CredentialStatusBadge, SkillStatusBadge } from "@/components/StatusBadge";
 import { TrustDimensionsGrid } from "@/components/TrustDimensionsGrid";
 import { CredlyBadge } from "@/components/CredlyBadge";
@@ -110,6 +112,28 @@ export default function PublicPassportPage() {
               {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
               <span>{copied ? t("Copied", "কপি হয়েছে") : t("Copy URL", "লিঙ্ক কপি")}</span>
             </button>
+            <a
+              href={buildLinkedInShareUrl(publicUrl)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0A66C2] hover:bg-[#004182] text-white text-xs font-semibold transition-colors"
+            >
+              <LinkedInIcon className="w-3.5 h-3.5" />
+              <span>{t("Share on LinkedIn", "LinkedIn-এ শেয়ার")}</span>
+            </a>
+            <a
+              href={buildLinkedInAddCertUrl({
+                name: "PasheAchi Verified Community Volunteer Passport",
+                certUrl: publicUrl,
+                certId: slug,
+              })}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#0A66C2]/30 bg-white hover:bg-blue-50 text-[#0A66C2] text-xs font-semibold transition-colors"
+            >
+              <LinkedInIcon className="w-3.5 h-3.5" />
+              <span>{t("Add to LinkedIn", "LinkedIn-এ যুক্ত করুন")}</span>
+            </a>
           </div>
         </div>
 
@@ -165,13 +189,32 @@ export default function PublicPassportPage() {
                 </div>
 
                 {b.credential_id && (
-                  <Link
-                    href={`/verify/${b.credential_id}`}
-                    className="inline-flex items-center justify-center gap-1.5 w-full py-2 rounded-xl bg-white border border-slate-200 hover:border-[#006A4E]/40 hover:text-[#006A4E] text-xs font-semibold text-slate-700 transition-colors"
-                  >
-                    <ShieldCheck className="w-3.5 h-3.5 text-[#006A4E]" aria-hidden="true" />
-                    <span>{t("Verify Signature", "স্বাক্ষর যাচাই")}</span>
-                  </Link>
+                  <div className="w-full flex flex-col gap-1.5">
+                    <Link
+                      href={`/verify/${b.credential_id}`}
+                      className="inline-flex items-center justify-center gap-1.5 w-full py-2 rounded-xl bg-white border border-slate-200 hover:border-[#006A4E]/40 hover:text-[#006A4E] text-xs font-semibold text-slate-700 transition-colors"
+                    >
+                      <ShieldCheck className="w-3.5 h-3.5 text-[#006A4E]" aria-hidden="true" />
+                      <span>{t("Verify Signature", "স্বাক্ষর যাচাই")}</span>
+                    </Link>
+                    <a
+                      href={buildLinkedInAddCertUrl({
+                        name: b.name,
+                        certUrl:
+                          typeof window !== "undefined"
+                            ? `${window.location.origin}/verify/${b.credential_id}`
+                            : `/verify/${b.credential_id}`,
+                        certId: b.credential_id,
+                        issuedAt: b.awarded_at,
+                      })}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center justify-center gap-1.5 w-full py-1.5 rounded-xl bg-[#0A66C2]/10 hover:bg-[#0A66C2]/15 text-[#0A66C2] text-[11px] font-semibold transition-colors"
+                    >
+                      <LinkedInIcon className="w-3 h-3" aria-hidden="true" />
+                      <span>{t("Add to LinkedIn", "LinkedIn-এ যুক্ত")}</span>
+                    </a>
+                  </div>
                 )}
               </div>
             ))}

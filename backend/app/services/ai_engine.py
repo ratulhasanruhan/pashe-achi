@@ -549,3 +549,144 @@ def detect_interaction_anomalies(db: Session) -> List[Dict[str, Any]]:
                 }
             )
     return flags
+
+
+# --- User-Facing AI Assistants (Amazon Bedrock Converse + Smart Local Fallback) ---
+
+BROAD_CATEGORIES = [
+    "Education & Tutoring",
+    "Career & Mentorship",
+    "Technology & Digital",
+    "Health & Emergency Relief",
+    "Environment & Sustainability",
+    "Elder & Family Care",
+    "Arts, Culture & Translation",
+    "Civic & Community Action",
+]
+
+
+def _guess_category_locally(text: str) -> str:
+    low = text.lower()
+    rules = [
+        ("Health & Emergency Relief", ["health", "blood", "first aid", "clinic", "flood", "relief", "emergency", "medicine", "doctor", "mental", "স্বাস্থ্য", "রক্ত", "বন্যা", "ত্রাণ"]),
+        ("Environment & Sustainability", ["tree", "clean", "plastic", "recycle", "climate", "garden", "river", "environment", "গাছ", "পরিবেশ", "পরিষ্কার"]),
+        ("Elder & Family Care", ["elder", "senior", "grandparent", "child", "family", "accessibility", "wheelchair", "hospital escort", "বয়স্ক", "পরিবার"]),
+        ("Arts, Culture & Translation", ["translate", "bangla", "english", "design", "poster", "art", "music", "subtitle", "অনুবাদ", "ডিজাইন"]),
+        ("Career & Mentorship", ["cv", "resume", "interview", "job", "scholarship", "linkedin", "career", "সিভি", "চাকরি", "স্কলারশিপ"]),
+        ("Technology & Digital", ["python", "flutter", "code", "website", "excel", "form", "email", "laptop", "phone", "scam", "app", "ডিজিটাল", "কোড"]),
+        ("Education & Tutoring", ["math", "physics", "english", "exam", "hsc", "ssc", "study", "tutor", "homework", "school", "পড়াশোনা", "পরীক্ষা"]),
+    ]
+    for cat, kws in rules:
+        if any(kw in low for kw in kws):
+            return cat
+    return "Civic & Community Action"
+
+
+def assist_help_request(raw_text: str) -> Dict[str, Any]:
+    """
+    Turns a rough English or Bangla note into a clear, privacy-safe help request
+    using Amazon Bedrock Converse (when configured) with deterministic local fallback.
+    """
+    cleaned, redactions = redact_pii(raw_text.strip())
+    pii_warning = (
+        f"Privacy protection: redacted {len(redactions)} personal identifier(s) so your private info is never posted publicly."
+        if redactions
+        else None
+    )
+
+    if settings.ai_provider.lower() == "bedrock":
+        sys_prompt = (
+            "You are PasheAchi's helpful community assistant. Given a member's rough help request (English or Bangla), "
+            "return ONLY valid JSON with keys: suggested_title (concise, <= 75 chars), "
+            f"suggested_category (one of {BROAD_CATEGORIES}), "
+            "improved_description (clear, polite, privacy-safe, 2-3 sentences), "
+            "estimated_minutes (integer 15-90). Never include phone numbers, emails, or addresses."
+        )
+        raw_out = _call_bedrock_converse(system_prompt=sys_prompt, user_payload=cleaned)
+        if raw_out and raw_out.get("suggested_title") and raw_out.get("improved_description"):
+            cat = raw_out.get("suggested_category", "")
+            if cat not in BROAD_CATEGORIES:
+                cat = _guess_category_locally(cleaned)
+            return {
+                "suggested_title": str(raw_out["suggested_title"])[:90],
+                "suggested_category": cat,
+                "improved_description": str(raw_out["improved_description"])[:600],
+                "estimated_minutes": int(raw_out.get("estimated_minutes") or 30),
+                "pii_warning": pii_warning,
+                "provider": f"bedrock:{settings.bedrock_model_id}",
+            }
+
+    # Smart deterministic local fallback (always fast & reliable)
+    cat = _guess_category_locally(cleaned)
+    first_sentence = cleaned.split(".")[0].strip()
+    title = (first_sentence[:72] + ("..." if len(first_sentence) > 72 else "")) or f"Community help needed ({cat})"
+    if len(title) < 12:
+        title = f"Community support needed: {title}"
+    improved_desc = (
+        f"Looking for a friendly community volunteer to help with: {cleaned}. "
+        f"Estimated time: ~30 minutes. Happy to coordinate in Bangla or English."
+    )
+    return {
+        "suggested_title": title,
+        "suggested_category": cat,
+        "improved_description": improved_desc,
+        "estimated_minutes": 30,
+        "pii_warning": pii_warning,
+        "provider": "local-assistant",
+    }
+
+
+def generate_passport_impact_summary(
+    *,
+    display_name: str,
+    focus_area: str,
+    broad_region: str,
+    confirmed_tasks: int,
+    categories: List[str],
+    skills: List[str],
+    badges: List[str],
+    public_url: str,
+) -> Dict[str, Any]:
+    """
+    Generates a grounded, ready-to-paste LinkedIn/CV impact summary strictly from verified Passport records.
+    """
+    facts = {
+        "name": display_name,
+        "focus_area": focus_area,
+        "region": broad_region,
+        "confirmed_tasks": confirmed_tasks,
+        "categories": categories,
+        "verified_skills": skills,
+        "earned_badges": badges,
+        "passport_url": public_url,
+    }
+    if settings.ai_provider.lower() == "bedrock":
+        sys_prompt = (
+            "You are PasheAchi's career & LinkedIn writing assistant. Using ONLY the verified facts provided, "
+            "return ONLY valid JSON with keys: linkedin_headline (<= 110 chars), "
+            "impact_summary (2-3 crisp, professional sentences suitable for LinkedIn/CV mentioning the verified Passport URL). "
+            "Do NOT invent tasks, hours, or skills not present in the JSON."
+        )
+        raw_out = _call_bedrock_converse(system_prompt=sys_prompt, user_payload=json.dumps(facts))
+        if raw_out and raw_out.get("impact_summary"):
+            return {
+                "linkedin_headline": str(raw_out.get("linkedin_headline") or f"Verified Community Volunteer | {focus_area}")[:120],
+                "impact_summary": str(raw_out["impact_summary"])[:700],
+                "provider": f"bedrock:{settings.bedrock_model_id}",
+            }
+
+    cat_str = ", ".join(categories[:3]) if categories else (focus_area or "Community Support")
+    badge_str = ", ".join(badges[:3]) if badges else "PasheAchi Verified Member"
+    headline = f"Verified Community Volunteer ({cat_str}) | PasheAchi"
+    summary = (
+        f"{display_name} is an active PasheAchi community volunteer in {broad_region or 'Bangladesh'} "
+        f"with {confirmed_tasks} requester-confirmed help session(s) across {cat_str}. "
+        f"Recognized with cryptographically signed credentials ({badge_str}). "
+        f"Verify live record: {public_url}"
+    )
+    return {
+        "linkedin_headline": headline[:120],
+        "impact_summary": summary,
+        "provider": "local-assistant",
+    }
+
