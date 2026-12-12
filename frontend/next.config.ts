@@ -2,7 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   async rewrites() {
-    const apiBase = process.env.BACKEND_INTERNAL_URL || "http://127.0.0.1:8000";
+    const rawBase = process.env.BACKEND_INTERNAL_URL || "http://127.0.0.1:8000";
+    const apiBase = /^https?:\/\//i.test(rawBase) ? rawBase : `http://${rawBase}`;
     return [
       {
         source: "/api/:path*",

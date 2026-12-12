@@ -2,8 +2,10 @@ services:
   - type: web
     name: pashe-achi-api
     runtime: docker
+    plan: free
     rootDir: backend
     dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
     envVars:
       - key: APP_ENV
         value: staging
@@ -17,14 +19,11 @@ services:
         generateValue: true
       - key: ISSUER_KEY_ID
         value: pasheachi-key-2026-01
-    disk:
-      name: pashe-achi-storage
-      mountPath: /app/data
-      sizeGB: 1
 
   - type: web
     name: pashe-achi-web
     runtime: node
+    plan: free
     rootDir: frontend
     buildCommand: npm ci && npm run build
     startCommand: npm run start -- -H 0.0.0.0 -p $PORT
