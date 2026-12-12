@@ -39,6 +39,13 @@ class IssuerKeyManager:
                 self._public_keys[kid] = priv.public_key()
 
         active_kid = settings.issuer_key_id
+        if active_kid not in self._private_keys and settings.issuer_private_key_pem.strip():
+            raw_pem = settings.issuer_private_key_pem.replace("\\n", "\n").encode("utf-8")
+            priv = serialization.load_pem_private_key(raw_pem, password=None)
+            if isinstance(priv, Ed25519PrivateKey):
+                self._private_keys[active_kid] = priv
+                self._public_keys[active_kid] = priv.public_key()
+
         if active_kid not in self._private_keys:
             priv = Ed25519PrivateKey.generate()
             pem = priv.private_bytes(

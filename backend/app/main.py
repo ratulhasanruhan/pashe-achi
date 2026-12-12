@@ -1,3 +1,4 @@
+import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -8,9 +9,13 @@ from app.database import Base, SessionLocal, engine
 from app.routers import admin_review, auth, badges_verify, passport, skills, tasks
 from app.seed import seed_demo_data
 
+_db_initialized = False
 
-@asynccontextmanager
-async def lifespan(_app: FastAPI):
+
+def init_db_once() -> None:
+    global _db_initialized
+    if _db_initialized:
+        return
     Base.metadata.create_all(bind=engine)
     if settings.app_env != "production":
         db = SessionLocal()
@@ -18,7 +23,17 @@ async def lifespan(_app: FastAPI):
             seed_demo_data(db)
         finally:
             db.close()
+    _db_initialized = True
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    init_db_once()
     yield
+
+
+if os.environ.get("VERCEL"):
+    init_db_once()
 
 
 app = FastAPI(

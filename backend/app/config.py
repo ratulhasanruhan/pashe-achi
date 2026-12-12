@@ -1,9 +1,10 @@
+import os
 from pathlib import Path
 from pydantic_settings import BaseSettings
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-DATA_DIR = BASE_DIR / "data"
+DATA_DIR = Path("/tmp/pasheachi_data") if os.environ.get("VERCEL") else (BASE_DIR / "data")
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 PRIVATE_STORAGE_DIR = DATA_DIR / "private_evidence"
 PRIVATE_STORAGE_DIR.mkdir(parents=True, exist_ok=True)
@@ -28,6 +29,7 @@ class Settings(BaseSettings):
     issuer_did_or_id: str = "https://pasheachi.org/issuers/pasheachi-main"
     issuer_name: str = "PasheAchi"
     issuer_key_id: str = "pasheachi-key-2026-01"
+    issuer_private_key_pem: str = ""
     credential_verify_base_url: str = "http://localhost:3000/verify"
     confirmation_code_ttl_seconds: int = 600
     confirmation_max_attempts: int = 5
