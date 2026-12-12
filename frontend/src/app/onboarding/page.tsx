@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Lock, ShieldCheck, UserPlus } from "lucide-react";
+import { Lock } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { useApp } from "@/lib/context";
 
@@ -27,8 +27,8 @@ export default function OnboardingPage() {
     if (publishPublicly && !consentChecked) {
       setError(
         t(
-          "Please confirm explicit consent before publishing your volunteer passport publicly.",
-          "পাবলিক পাসপোর্ট প্রকাশের আগে আপনার স্পষ্ট সম্মতি নিশ্চিত করুন।"
+          "Please confirm consent before publishing your profile.",
+          "প্রোফাইল প্রকাশের আগে সম্মতি নিশ্চিত করুন।"
         )
       );
       return;
@@ -55,55 +55,52 @@ export default function OnboardingPage() {
       loginWithToken(res.access_token, res.user);
       router.push("/dashboard");
     } catch (err: any) {
-      setError(err.message || "Could not create volunteer profile");
+      setError(err.message || "Could not create profile");
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="max-w-2xl mx-auto px-4 sm:px-6 py-10">
-      <div className="bg-white rounded-2xl border border-[#DCE8E2] p-6 sm:p-8 shadow-xs space-y-6">
-        <div className="space-y-2">
-          <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#006A4E] bg-[#E6F3EF] px-2.5 py-1 rounded-full">
-            <UserPlus className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>{t("Volunteer Onboarding", "ভলান্টিয়ার নিবন্ধন")}</span>
-          </div>
-          <h1 className="text-2xl font-extrabold text-[#0F1F18]">
-            {t("Create Your PasheAchi Volunteer Passport", "আপনার পাশে আছি ভলান্টিয়ার পাসপোর্ট তৈরি করুন")}
+    <div className="max-w-lg mx-auto px-4 sm:px-6 py-10">
+      <div className="bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-8 space-y-6">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            {t("Create Account", "নতুন অ্যাকাউন্ট তৈরি করুন")}
           </h1>
-          <p className="text-sm text-slate-600">
+          <p className="text-xs text-slate-500">
             {t(
-              "Your profile starts private by default. We never ask for your National ID or expose your email/phone on your public URL.",
-              "আপনার প্রোফাইল ডিফল্টভাবে ব্যক্তিগত থাকে। আমরা কখনই জাতীয় পরিচয়পত্র চাই না বা ইমেইল/ফোন প্রকাশ করি না।"
+              "Starts private by default. No National ID required.",
+              "ডিফল্টভাবে ব্যক্তিগত থাকে। কোনো এনআইডি প্রয়োজন নেই।"
             )}
           </p>
         </div>
 
         {error && (
-          <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm font-medium">
+          <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs font-medium">
             {error}
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                {t("Display Name", "প্রদর্শনের নাম")} *
-              </label>
-              <input
-                type="text"
-                required
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                placeholder="e.g. Rafiqul Islam"
-                className="w-full rounded-xl border border-[#CBE0D6] px-3 py-2 text-sm focus:ring-2 focus:ring-[#006A4E] focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                {t("Email (kept private)", "ইমেইল (ব্যক্তিগত থাকবে)")} *
+          <div className="space-y-1">
+            <label className="block text-xs font-semibold text-slate-700">
+              {t("Display Name", "নাম")}
+            </label>
+            <input
+              type="text"
+              required
+              value={displayName}
+              onChange={(e) => setDisplayName(e.target.value)}
+              placeholder="e.g. Rafiqul Islam"
+              className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#006A4E]/30"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <label className="block text-xs font-semibold text-slate-700">
+                {t("Email (private)", "ইমেইল (ব্যক্তিগত)")}
               </label>
               <input
                 type="email"
@@ -111,15 +108,12 @@ export default function OnboardingPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="rafiq@example.com"
-                className="w-full rounded-xl border border-[#CBE0D6] px-3 py-2 text-sm focus:ring-2 focus:ring-[#006A4E] focus:outline-none"
+                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#006A4E]/30"
               />
             </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                {t("Password", "পাসওয়ার্ড")} *
+            <div className="space-y-1">
+              <label className="block text-xs font-semibold text-slate-700">
+                {t("Password", "পাসওয়ার্ড")}
               </label>
               <input
                 type="password"
@@ -127,17 +121,20 @@ export default function OnboardingPage() {
                 minLength={6}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full rounded-xl border border-[#CBE0D6] px-3 py-2 text-sm focus:ring-2 focus:ring-[#006A4E] focus:outline-none"
+                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#006A4E]/30"
               />
             </div>
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                {t("Broad Region (no exact address)", "বৃহত্তর অঞ্চল (সঠিক ঠিকানা নয়)")}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <label className="block text-xs font-semibold text-slate-700">
+                {t("Region", "অঞ্চল")}
               </label>
               <select
                 value={broadRegion}
                 onChange={(e) => setBroadRegion(e.target.value)}
-                className="w-full rounded-xl border border-[#CBE0D6] px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-[#006A4E] focus:outline-none"
+                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#006A4E]/30"
               >
                 <option>Dhaka Division</option>
                 <option>Chattogram Division</option>
@@ -149,55 +146,44 @@ export default function OnboardingPage() {
                 <option>Mymensingh Division</option>
               </select>
             </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                {t("Focus Area", "আগ্রহের ক্ষেত্র")}
-              </label>
-              <input
-                type="text"
-                value={focusArea}
-                onChange={(e) => setFocusArea(e.target.value)}
-                className="w-full rounded-xl border border-[#CBE0D6] px-3 py-2 text-sm focus:ring-2 focus:ring-[#006A4E] focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                {t("Languages (comma-separated)", "ভাষাসমূহ")}
+            <div className="space-y-1">
+              <label className="block text-xs font-semibold text-slate-700">
+                {t("Languages", "ভাষা")}
               </label>
               <input
                 type="text"
                 value={languages}
                 onChange={(e) => setLanguages(e.target.value)}
-                className="w-full rounded-xl border border-[#CBE0D6] px-3 py-2 text-sm focus:ring-2 focus:ring-[#006A4E] focus:outline-none"
+                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#006A4E]/30"
               />
             </div>
           </div>
 
-          <div className="bg-[#F7FAF8] rounded-xl border border-[#DCE8E2] p-4 space-y-3">
-            <div className="flex items-center gap-2 text-xs font-bold text-[#00523C]">
-              <Lock className="w-4 h-4" aria-hidden="true" />
-              <span>{t("Visibility & Explicit Consent", "দৃশ্যমানতা ও স্পষ্ট সম্মতি")}</span>
-            </div>
-            <label className="flex items-start gap-2.5 text-sm text-slate-800 cursor-pointer">
+          <div className="space-y-1">
+            <label className="block text-xs font-semibold text-slate-700">
+              {t("Focus Area", "আগ্রহের ক্ষেত্র")}
+            </label>
+            <input
+              type="text"
+              value={focusArea}
+              onChange={(e) => setFocusArea(e.target.value)}
+              className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#006A4E]/30"
+            />
+          </div>
+
+          <div className="rounded-xl bg-slate-50 border border-slate-200/80 p-4 space-y-2.5">
+            <label className="flex items-start gap-2.5 text-xs text-slate-800 cursor-pointer">
               <input
                 type="checkbox"
                 checked={publishPublicly}
                 onChange={(e) => setPublishPublicly(e.target.checked)}
-                className="mt-1 accent-[#006A4E]"
+                className="mt-0.5 accent-[#006A4E]"
               />
-              <span>
-                {t(
-                  "Publish my public passport URL immediately (I can hide it anytime from my dashboard).",
-                  "আমার পাবলিক পাসপোর্ট ইউআরএল এখনই প্রকাশ করুন (যেকোনো সময় ড্যাশবোর্ড থেকে লুকানো যাবে)।"
-                )}
-              </span>
+              <span>{t("Make my public passport link visible now", "এখনই পাবলিক পাসপোর্ট লিঙ্ক দৃশ্যমান করুন")}</span>
             </label>
 
             {publishPublicly && (
-              <label className="flex items-start gap-2.5 text-xs text-slate-700 bg-white border border-[#CBE0D6] rounded-lg p-3 cursor-pointer">
+              <label className="flex items-start gap-2.5 text-xs text-slate-600 pt-1 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={consentChecked}
@@ -206,8 +192,8 @@ export default function OnboardingPage() {
                 />
                 <span>
                   {t(
-                    "I explicitly consent to display my chosen display name, broad region, public skills, and public badges on my shareable PasheAchi passport URL. Private evidence and contact details will remain private.",
-                    "আমি আমার নাম, বৃহত্তর অঞ্চল, পাবলিক দক্ষতা এবং পাবলিক ব্যাজ শেয়ারযোগ্য পাসপোর্টে প্রদর্শনের জন্য স্পষ্ট সম্মতি দিচ্ছি।"
+                    "I consent to show my display name, region, public skills, and public badges. Email and evidence stay private.",
+                    "আমি আমার নাম, অঞ্চল, পাবলিক দক্ষতা এবং ব্যাজ প্রদর্শনে সম্মত। ইমেইল ও প্রমাণ ব্যক্তিগত থাকবে।"
                   )}
                 </span>
               </label>
@@ -217,26 +203,16 @@ export default function OnboardingPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#006A4E] hover:bg-[#00523C] text-white font-bold text-sm transition-colors disabled:opacity-50 cursor-pointer"
+            className="w-full py-2.5 rounded-xl bg-[#006A4E] hover:bg-[#00523C] text-white font-semibold text-sm transition-colors disabled:opacity-50 cursor-pointer"
           >
-            <ShieldCheck className="w-4 h-4" aria-hidden="true" />
-            <span>
-              {submitting
-                ? t("Creating passport...", "পাসপোর্ট তৈরি হচ্ছে...")
-                : t("Create Volunteer Passport", "ভলান্টিয়ার পাসপোর্ট তৈরি করুন")}
-            </span>
+            {submitting ? t("Creating...", "তৈরি হচ্ছে...") : t("Continue", "এগিয়ে যান")}
           </button>
         </form>
 
-        <div className="flex items-center gap-2 text-xs text-slate-500 pt-2 border-t border-[#EDF3F0]">
-          <CheckCircle2 className="w-4 h-4 text-[#006A4E] shrink-0" aria-hidden="true" />
-          <span>
-            {t(
-              "Data minimization enforced: no NID, exact home address, or requester identity is ever published.",
-              "ডেটা সংক্ষিপ্তকরণ নীতি কার্যকর: কোনো এনআইডি বা ব্যক্তিগত ঠিকানা প্রকাশ করা হয় না।"
-            )}
-          </span>
-        </div>
+        <p className="text-[11px] text-slate-400 flex items-center gap-1.5">
+          <Lock className="w-3.5 h-3.5 shrink-0" />
+          <span>{t("Email, phone, and private evidence are never published.", "ইমেইল, ফোন ও ব্যক্তিগত প্রমাণ কখনোই প্রকাশ করা হয় না।")}</span>
+        </p>
       </div>
     </div>
   );

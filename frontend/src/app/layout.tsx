@@ -17,9 +17,9 @@ const hind = Hind_Siliguri({
 });
 
 export const metadata: Metadata = {
-  title: "PasheAchi — Volunteer Passport & Trust System",
+  title: "PasheAchi — Verified Community Trust",
   description:
-    "Make community service provable, skills transparent, and recognition portable with signed Open Badges 3.0 / W3C VC 2.0 credentials.",
+    "Provable community service, transparent skills, and verifiable credentials.",
 };
 
 export default function RootLayout({
@@ -33,19 +33,27 @@ export default function RootLayout({
         <AppProvider>
           <Navbar />
           <main className="flex-1">{children}</main>
-          <footer className="border-t border-[#DCE8E2] bg-white mt-12">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+          <footer className="border-t border-slate-200/80 bg-white mt-16">
+            <div className="max-w-5xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
               <div className="flex items-center gap-2">
-                <span className="font-bold text-[#006A4E]">PasheAchi</span>
+                <span className="font-semibold text-slate-900">PasheAchi</span>
                 <span>·</span>
-                <span>Make trust inspectable. Open Badges 3.0 / W3C VC 2.0 aligned prototype.</span>
+                <span>Verified community service &amp; portable credentials</span>
               </div>
               <div className="flex items-center gap-4">
-                <a href="/.well-known/jwks.json" target="_blank" rel="noreferrer" className="hover:text-[#006A4E] underline">
-                  Public Issuer JWKS
+                <a
+                  href="/.well-known/jwks.json"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="hover:text-[#006A4E] transition-colors"
+                >
+                  JWKS
                 </a>
-                <a href="/verify" className="hover:text-[#006A4E] underline">
-                  Credential Verifier
+                <a href="/verify" className="hover:text-[#006A4E] transition-colors">
+                  Verify
+                </a>
+                <a href="/onboarding" className="hover:text-[#006A4E] transition-colors">
+                  Join
                 </a>
               </div>
             </div>

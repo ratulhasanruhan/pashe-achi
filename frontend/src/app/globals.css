@@ -3,11 +3,10 @@
 :root {
   --brand-green: #006a4e;
   --brand-green-dark: #00523c;
-  --brand-green-soft: #e6f3ef;
-  --brand-red: #e31e24;
-  --brand-red-soft: #fdeaea;
-  --surface: #f7faf8;
-  --ink: #0f1f18;
+  --brand-green-soft: #e8f4f0;
+  --brand-red: #dc2626;
+  --surface: #fafafa;
+  --ink: #111827;
 }
 
 body {
