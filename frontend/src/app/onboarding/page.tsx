@@ -10,7 +10,6 @@ import { useApp } from "@/lib/context";
 export default function OnboardingPage() {
   const { t, loginWithToken } = useApp();
   const router = useRouter();
-  const [role, setRole] = useState<"volunteer" | "requester">("volunteer");
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -32,7 +31,6 @@ export default function OnboardingPage() {
           display_name: displayName.trim(),
           email: email.trim(),
           password,
-          role,
           broad_region: region,
           focus_area: focusArea,
           languages: ["Bangla", "English"],
@@ -52,12 +50,12 @@ export default function OnboardingPage() {
     <div className="max-w-lg mx-auto px-4 sm:px-6 py-12 space-y-6">
       <div className="space-y-1">
         <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-          {t("Create your PasheAchi account", "আপনার পাশে আছি অ্যাকাউন্ট তৈরি করুন")}
+          {t("Join PasheAchi", "পাশে আছি-তে যুক্ত হোন")}
         </h1>
         <p className="text-sm text-slate-500">
           {t(
-            "Volunteers get one permanent Passport URL & QR code for all verified skills and badges.",
-            "স্বেচ্ছাসেবকরা তাদের সকল যাচাইকৃত দক্ষতা ও ব্যাজের জন্য একটি স্থায়ী পাসপোর্ট লিঙ্ক ও QR কোড পাবেন।"
+            "One account lets you request help, volunteer to help others, and get your single permanent Passport URL & QR code.",
+            "একটি অ্যাকাউন্টেই সহায়তা চাইতে, অন্যকে সাহায্য করতে এবং আপনার স্থায়ী পাসপোর্ট লিঙ্ক ও QR কোড পাবেন।"
           )}
         </p>
       </div>
@@ -69,28 +67,6 @@ export default function OnboardingPage() {
       )}
 
       <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-slate-200/80 p-6 space-y-4">
-        {/* Account Type */}
-        <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100 text-xs font-semibold">
-          <button
-            type="button"
-            onClick={() => setRole("volunteer")}
-            className={`py-2 rounded-lg transition-colors cursor-pointer ${
-              role === "volunteer" ? "bg-white text-[#006A4E] shadow-2xs" : "text-slate-600"
-            }`}
-          >
-            {t("Volunteer", "স্বেচ্ছাসেবক")}
-          </button>
-          <button
-            type="button"
-            onClick={() => setRole("requester")}
-            className={`py-2 rounded-lg transition-colors cursor-pointer ${
-              role === "requester" ? "bg-white text-[#006A4E] shadow-2xs" : "text-slate-600"
-            }`}
-          >
-            {t("Help Requester", "সহায়তা অনুরোধকারী")}
-          </button>
-        </div>
-
         <div>
           <label className="block text-xs font-medium text-slate-700 mb-1">
             {t("Full name", "পূর্ণ নাম")}
@@ -135,57 +111,53 @@ export default function OnboardingPage() {
           </div>
         </div>
 
-        {role === "volunteer" && (
-          <>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">
-                  {t("Region (broad only)", "অঞ্চল")}
-                </label>
-                <select
-                  value={region}
-                  onChange={(e) => setRegion(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm bg-white"
-                >
-                  <option>Dhaka Division</option>
-                  <option>Chattogram Division</option>
-                  <option>Sylhet Division</option>
-                  <option>Rajshahi Division</option>
-                  <option>Khulna Division</option>
-                  <option>Barishal Division</option>
-                  <option>Rangpur Division</option>
-                  <option>Mymensingh Division</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">
-                  {t("Focus area", "কাজের ক্ষেত্র")}
-                </label>
-                <input
-                  type="text"
-                  value={focusArea}
-                  onChange={(e) => setFocusArea(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
-                />
-              </div>
-            </div>
-
-            <label className="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-700 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={publishPublicly}
-                onChange={(e) => setPublishPublicly(e.target.checked)}
-                className="mt-0.5 rounded"
-              />
-              <span>
-                {t(
-                  "Enable my public Passport URL & QR code (email, phone, and private evidence are never shared).",
-                  "আমার পাবলিক পাসপোর্ট লিঙ্ক ও QR কোড সক্রিয় করুন (ইমেইল, ফোন ও ব্যক্তিগত প্রমাণ কখনোই শেয়ার হয় না)।"
-                )}
-              </span>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label className="block text-xs font-medium text-slate-700 mb-1">
+              {t("Region (broad only)", "অঞ্চল")}
             </label>
-          </>
-        )}
+            <select
+              value={region}
+              onChange={(e) => setRegion(e.target.value)}
+              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm bg-white"
+            >
+              <option>Dhaka Division</option>
+              <option>Chattogram Division</option>
+              <option>Sylhet Division</option>
+              <option>Rajshahi Division</option>
+              <option>Khulna Division</option>
+              <option>Barishal Division</option>
+              <option>Rangpur Division</option>
+              <option>Mymensingh Division</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-slate-700 mb-1">
+              {t("Focus area", "কাজের ক্ষেত্র")}
+            </label>
+            <input
+              type="text"
+              value={focusArea}
+              onChange={(e) => setFocusArea(e.target.value)}
+              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+            />
+          </div>
+        </div>
+
+        <label className="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-700 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={publishPublicly}
+            onChange={(e) => setPublishPublicly(e.target.checked)}
+            className="mt-0.5 rounded"
+          />
+          <span>
+            {t(
+              "Enable my public Passport URL & QR code (email, phone, and private evidence are never shared).",
+              "আমার পাবলিক পাসপোর্ট লিঙ্ক ও QR কোড সক্রিয় করুন (ইমেইল, ফোন ও ব্যক্তিগত প্রমাণ কখনোই শেয়ার হয় না)।"
+            )}
+          </span>
+        </label>
 
         <button
           type="submit"

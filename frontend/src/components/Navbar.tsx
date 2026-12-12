@@ -11,11 +11,13 @@ export function Navbar() {
   const router = useRouter();
   const { lang, setLang, t, user, logout } = useApp();
 
-  const navItems: { href: string; label: string }[] = [];
+  const navItems: { href: string; label: string }[] = [
+    { href: "/requests", label: t("Help Board", "সহায়তা বোর্ড") },
+  ];
   if (user) {
-    navItems.push({ href: "/dashboard", label: t("Passport", "পাসপোর্ট") });
+    navItems.push({ href: "/dashboard", label: t("My Passport", "আমার পাসপোর্ট") });
     if (user.public_slug) {
-      navItems.push({ href: `/v/${user.public_slug}`, label: t("Public Profile", "পাবলিক প্রোফাইল") });
+      navItems.push({ href: `/v/${user.public_slug}`, label: t("Public QR", "পাবলিক QR") });
     }
   }
   navItems.push(

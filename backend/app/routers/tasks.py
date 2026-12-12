@@ -2,6 +2,7 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -34,6 +35,33 @@ class ConfirmCompletionBody(BaseModel):
     feedback_note: str = ""
 
 
+@router.get("/requests/open")
+def list_open_requests(category: Optional[str] = None, db: Session = Depends(get_db)):
+    """Public community help board: lists open help requests without exposing private requester PII."""
+    q = db.query(HelpRequest).filter(HelpRequest.status == "OPEN")
+    if category and category.strip() and category.strip().lower() != "all":
+        q = q.filter(HelpRequest.category == category.strip())
+    items = q.order_by(HelpRequest.created_at.desc()).limit(50).all()
+
+    out = []
+    for hr in items:
+        req_user = db.get(User, hr.requester_id)
+        out.append(
+            {
+                "id": hr.id,
+                "title": hr.title,
+                "category": hr.category,
+                "description": hr.description,
+                "status": hr.status,
+                "requester_id": hr.requester_id,
+                "requester_display_name": req_user.profile.display_name if req_user and req_user.profile else "Community Member",
+                "broad_region": req_user.profile.broad_region if req_user and req_user.profile else "Bangladesh",
+                "created_at": hr.created_at.isoformat(),
+            }
+        )
+    return {"requests": out}
+
+
 @router.get("/tasks")
 def list_my_tasks(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     if current_user.role in ("admin", "reviewer"):
@@ -48,7 +76,12 @@ def list_my_tasks(current_user: User = Depends(get_current_user), db: Session = 
     else:
         requests = (
             db.query(HelpRequest)
-            .filter(HelpRequest.assigned_volunteer_id == current_user.id)
+            .filter(
+                or_(
+                    HelpRequest.assigned_volunteer_id == current_user.id,
+                    HelpRequest.requester_id == current_user.id,
+                )
+            )
             .order_by(HelpRequest.created_at.desc())
             .all()
         )
@@ -57,6 +90,7 @@ def list_my_tasks(current_user: User = Depends(get_current_user), db: Session = 
     for hr in requests:
         tc = db.query(TaskCompletion).filter(TaskCompletion.request_id == hr.id).first()
         vol = db.get(User, hr.assigned_volunteer_id) if hr.assigned_volunteer_id else None
+        req_user = db.get(User, hr.requester_id)
         out.append(
             {
                 "id": hr.id,
@@ -65,8 +99,11 @@ def list_my_tasks(current_user: User = Depends(get_current_user), db: Session = 
                 "description": hr.description,
                 "status": hr.status,
                 "requester_id": hr.requester_id,
+                "requester_display_name": req_user.profile.display_name if req_user and req_user.profile else "Community Member",
                 "assigned_volunteer_id": hr.assigned_volunteer_id,
                 "volunteer_display_name": vol.profile.display_name if vol and vol.profile else None,
+                "is_my_request": hr.requester_id == current_user.id,
+                "is_my_volunteer_task": hr.assigned_volunteer_id == current_user.id,
                 "created_at": hr.created_at.isoformat(),
                 "completion": {
                     "id": tc.id,
@@ -92,6 +129,8 @@ def create_help_request(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    if not body.title.strip():
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Title is required")
     hr = HelpRequest(
         requester_id=current_user.id,
         assigned_volunteer_id=body.assigned_volunteer_id,
@@ -104,6 +143,38 @@ def create_help_request(
     db.commit()
     db.refresh(hr)
     return {"id": hr.id, "title": hr.title, "category": hr.category, "status": hr.status}
+
+
+@router.post("/tasks/{task_id}/claim")
+def claim_help_request(
+    task_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Any authenticated community member (other than the requester) can claim an OPEN request to help."""
+    hr = db.get(HelpRequest, task_id)
+    if not hr:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Help request not found")
+    if hr.requester_id == current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="You cannot volunteer for your own help request",
+        )
+    if hr.status != "OPEN" or hr.assigned_volunteer_id is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This help request has already been claimed",
+        )
+    hr.assigned_volunteer_id = current_user.id
+    hr.status = "ASSIGNED"
+    db.commit()
+    db.refresh(hr)
+    return {
+        "id": hr.id,
+        "title": hr.title,
+        "status": hr.status,
+        "assigned_volunteer_id": hr.assigned_volunteer_id,
+    }
 
 
 @router.post("/tasks/{task_id}/complete", status_code=status.HTTP_201_CREATED)
