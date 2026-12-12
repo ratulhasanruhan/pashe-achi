@@ -587,10 +587,12 @@ def assist_help_request(raw_text: str) -> Dict[str, Any]:
     Turns a rough English or Bangla note into a clear, privacy-safe help request
     using Amazon Bedrock Converse (when configured) with deterministic local fallback.
     """
-    cleaned, redactions = redact_pii(raw_text.strip())
+    raw_clean = raw_text.strip()
+    cleaned = redact_pii(raw_clean)
+    had_redactions = cleaned != raw_clean
     pii_warning = (
-        f"Privacy protection: redacted {len(redactions)} personal identifier(s) so your private info is never posted publicly."
-        if redactions
+        "Privacy protection: redacted personal phone/email/address details so your private info is never posted publicly."
+        if had_redactions
         else None
     )
 
