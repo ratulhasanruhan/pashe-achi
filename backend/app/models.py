@@ -186,6 +186,35 @@ class HelpRequest(Base):
     created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
 
 
+class CommunityHub(Base):
+    """Any grassroots community, street school, club, or relief group open for volunteers."""
+
+    __tablename__ = "community_hubs"
+
+    id = Column(String(64), primary_key=True, default=new_uuid)
+    slug = Column(String(80), unique=True, index=True, nullable=False)
+    name = Column(String(160), nullable=False)
+    category = Column(String(80), nullable=False)
+    broad_region = Column(String(120), nullable=False, default="Dhaka Division")
+    description = Column(Text, nullable=False, default="")
+    volunteer_role = Column(String(220), nullable=False, default="Community Volunteer")
+    schedule = Column(String(160), nullable=False, default="Flexible / Weekends")
+    spots_needed = Column(Integer, nullable=False, default=10)
+    created_by_user_id = Column(String(64), ForeignKey("users.id"), nullable=False)
+    status = Column(String(20), nullable=False, default="OPEN")
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class CommunityMembership(Base):
+    __tablename__ = "community_memberships"
+    __table_args__ = (UniqueConstraint("hub_id", "user_id", name="uq_community_member"),)
+
+    id = Column(String(64), primary_key=True, default=new_uuid)
+    hub_id = Column(String(64), ForeignKey("community_hubs.id"), nullable=False)
+    user_id = Column(String(64), ForeignKey("users.id"), nullable=False)
+    joined_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
 class TaskCompletion(Base):
     __tablename__ = "task_completions"
     __table_args__ = (UniqueConstraint("request_id", "volunteer_id", name="uq_task_completion_req_vol"),)

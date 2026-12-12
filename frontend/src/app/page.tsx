@@ -25,10 +25,14 @@ import { CredlyBadge } from "@/components/CredlyBadge";
 export default function HomePage() {
   const { t, user } = useApp();
   const [openRequests, setOpenRequests] = useState<any[]>([]);
+  const [communities, setCommunities] = useState<any[]>([]);
 
   useEffect(() => {
     apiFetch<{ requests: any[] }>("/api/v1/requests/open", { auth: false })
       .then((res) => setOpenRequests((res.requests || []).slice(0, 6)))
+      .catch(() => {});
+    apiFetch<{ communities: any[] }>("/api/v1/communities", { auth: false })
+      .then((res) => setCommunities((res.communities || []).slice(0, 4)))
       .catch(() => {});
   }, []);
 
@@ -222,6 +226,58 @@ export default function HomePage() {
           ))}
         </div>
       </section>
+
+      {/* Communities Open for Volunteers (e.g. Alor School for street children) */}
+      {communities.length > 0 && (
+        <section className="space-y-4">
+          <div className="flex items-baseline justify-between gap-2">
+            <div>
+              <h2 className="text-lg font-bold text-slate-900">
+                {t("Communities Open for Volunteers", "ভলান্টিয়ারদের জন্য উন্মুক্ত কমিউনিটি")}
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                {t(
+                  "Teach street children at Alor School, join a green drive, or open your own community hub.",
+                  "আলোর স্কুলে পথশিশুদের পড়ান, পরিবেশ অভিযানে যুক্ত হোন, অথবা নিজের কমিউনিটি খুলুন।"
+                )}
+              </p>
+            </div>
+            <Link href="/communities?new=1" className="text-xs font-semibold text-[#006A4E] hover:underline shrink-0">
+              + {t("Open a Community", "কমিউনিটি খুলুন")}
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {communities.map((c) => (
+              <Link
+                key={c.id}
+                href="/communities"
+                className="group bg-white rounded-2xl border border-slate-200/80 hover:border-[#006A4E]/40 p-5 flex flex-col justify-between gap-3 transition-all"
+              >
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#E8F4F0] text-[#006A4E]">
+                      {c.category}
+                    </span>
+                    <span className="text-[11px] text-slate-400">{c.broad_region}</span>
+                  </div>
+                  <h3 className="text-base font-bold text-slate-900 group-hover:text-[#006A4E]">
+                    {c.name}
+                  </h3>
+                  <p className="text-xs font-medium text-[#006A4E]">{c.volunteer_role}</p>
+                  <p className="text-xs text-slate-500 line-clamp-2">{c.description}</p>
+                </div>
+                <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
+                  <span className="text-slate-400">{c.schedule}</span>
+                  <span className="font-semibold text-[#006A4E]">
+                    {t("Volunteer Here →", "যুক্ত হোন →")}
+                  </span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Live Open Community Help Requests */}
       <section className="space-y-4">

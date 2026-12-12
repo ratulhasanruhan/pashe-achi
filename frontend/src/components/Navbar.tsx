@@ -13,6 +13,7 @@ export function Navbar() {
 
   const navItems: { href: string; label: string }[] = [
     { href: "/requests", label: t("Help Board", "সহায়তা বোর্ড") },
+    { href: "/communities", label: t("Communities", "কমিউনিটি") },
   ];
   if (user) {
     navItems.push({ href: "/dashboard", label: t("My Passport", "আমার পাসপোর্ট") });

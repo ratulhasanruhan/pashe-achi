@@ -6,7 +6,16 @@ from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import HelpRequest, TaskCompletion, User, VolunteerBadge, VolunteerProfile, VolunteerSkillClaim
+from app.models import (
+    CommunityHub,
+    CommunityMembership,
+    HelpRequest,
+    TaskCompletion,
+    User,
+    VolunteerBadge,
+    VolunteerProfile,
+    VolunteerSkillClaim,
+)
 from app.services.ai_engine import assist_help_request, generate_passport_impact_summary
 from app.services.auth import get_current_user
 from app.services.badge_engine import evaluate_and_award_badges_for_user
@@ -308,4 +317,133 @@ def ai_passport_summary(
         badges=badges,
         public_url=public_url,
     )
+
+
+class CreateCommunityBody(BaseModel):
+    name: str
+    category: str
+    broad_region: str = "Dhaka Division"
+    description: str = ""
+    volunteer_role: str = "Community Volunteer"
+    schedule: str = "Flexible / Weekends"
+    spots_needed: int = 10
+
+
+@router.get("/communities")
+def list_communities(category: Optional[str] = None, db: Session = Depends(get_db)):
+    """Public list of grassroots communities & initiatives open for volunteers (e.g. Alor School)."""
+    q = db.query(CommunityHub).filter(CommunityHub.status == "OPEN")
+    if category and category != "All":
+        q = q.filter(CommunityHub.category == category)
+    hubs = q.order_by(CommunityHub.created_at.desc()).all()
+
+    results = []
+    for h in hubs:
+        org_profile = db.query(VolunteerProfile).filter(VolunteerProfile.user_id == h.created_by_user_id).first()
+        vol_count = db.query(CommunityMembership).filter(CommunityMembership.hub_id == h.id).count()
+        results.append({
+            "id": h.id,
+            "slug": h.slug,
+            "name": h.name,
+            "category": h.category,
+            "broad_region": h.broad_region,
+            "description": h.description,
+            "volunteer_role": h.volunteer_role,
+            "schedule": h.schedule,
+            "spots_needed": h.spots_needed,
+            "volunteers_joined": vol_count,
+            "created_by_user_id": h.created_by_user_id,
+            "organizer_name": org_profile.display_name if org_profile else "Community Organizer",
+            "created_at": h.created_at.isoformat(),
+        })
+    return {"communities": results}
+
+
+@router.post("/communities", status_code=status.HTTP_201_CREATED)
+def create_community(
+    body: CreateCommunityBody,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Any member can open a community initiative (e.g. Alor School) to recruit & verify volunteers."""
+    import re
+    import secrets
+
+    if not body.name.strip():
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Community name is required")
+
+    base_slug = re.sub(r"[^a-z0-9]+", "-", body.name.lower()).strip("-")[:40] or "community"
+    slug = f"{base_slug}-{secrets.token_hex(3)}"
+
+    hub = CommunityHub(
+        slug=slug,
+        name=body.name.strip(),
+        category=body.category.strip() or "Civic & Community Action",
+        broad_region=body.broad_region.strip() or "Dhaka Division",
+        description=body.description.strip(),
+        volunteer_role=body.volunteer_role.strip() or "Community Volunteer",
+        schedule=body.schedule.strip() or "Flexible / Weekends",
+        spots_needed=max(1, min(body.spots_needed, 500)),
+        created_by_user_id=current_user.id,
+        status="OPEN",
+    )
+    db.add(hub)
+    db.commit()
+    db.refresh(hub)
+    return {
+        "id": hub.id,
+        "slug": hub.slug,
+        "name": hub.name,
+        "category": hub.category,
+        "broad_region": hub.broad_region,
+        "status": hub.status,
+    }
+
+
+@router.post("/communities/{hub_id}/join")
+def join_community_as_volunteer(
+    hub_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """
+    Volunteer joins an open community (e.g. Alor School) and receives an assigned volunteer session
+    so the organizer can confirm their contribution with a 6-char code toward Credly badges.
+    """
+    hub = db.get(CommunityHub, hub_id)
+    if not hub or hub.status != "OPEN":
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Community not found or closed")
+    if hub.created_by_user_id == current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="You are the organizer of this community — confirm volunteers' codes from your Dashboard.",
+        )
+
+    existing_mem = (
+        db.query(CommunityMembership)
+        .filter(CommunityMembership.hub_id == hub.id, CommunityMembership.user_id == current_user.id)
+        .first()
+    )
+    if not existing_mem:
+        db.add(CommunityMembership(hub_id=hub.id, user_id=current_user.id))
+
+    # Create a trackable volunteer session so it integrates directly with the 6-char confirmation & badge flow
+    session_task = HelpRequest(
+        requester_id=hub.created_by_user_id,
+        assigned_volunteer_id=current_user.id,
+        title=f"[{hub.name}] {hub.volunteer_role}",
+        category=hub.category,
+        description=f"Community volunteer session at {hub.name} ({hub.broad_region} · {hub.schedule}). {hub.description}",
+        status="ASSIGNED",
+    )
+    db.add(session_task)
+    db.commit()
+    db.refresh(session_task)
+    return {
+        "joined": True,
+        "community_id": hub.id,
+        "community_name": hub.name,
+        "task_id": session_task.id,
+        "message": f"Joined {hub.name}! Complete your session and generate a 6-char code from My Passport → Tasks.",
+    }
 

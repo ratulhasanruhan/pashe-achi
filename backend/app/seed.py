@@ -4,6 +4,8 @@ from sqlalchemy.orm import Session
 
 from app.models import (
     BadgeDefinition,
+    CommunityHub,
+    CommunityMembership,
     EvidenceAsset,
     HelpRequest,
     KnowledgePost,
@@ -770,9 +772,10 @@ def seed_community_showcase(db: Session) -> None:
                     broad_region=m["region"],
                     languages_json=json.dumps(["Bangla", "English"]),
                     visibility="public",
+                    show_location=True,
+                    show_contact_verified=True,
+                    show_organization=True,
                     show_stats=True,
-                    show_skills=True,
-                    show_badges=True,
                     consent_published_at=now - timedelta(days=80),
                 )
             )
@@ -789,7 +792,7 @@ def seed_community_showcase(db: Session) -> None:
             VolunteerSkillClaim(
                 user_id=ayesha.id,
                 skill_id="skill_cv_review",
-                self_assessed_level="advanced",
+                claimed_level="advanced",
                 description="Reviewed 30+ student and scholarship CVs.",
                 status="PRACTICAL_DEMONSTRATED",
                 visibility="public",
@@ -797,7 +800,7 @@ def seed_community_showcase(db: Session) -> None:
             VolunteerSkillClaim(
                 user_id=ayesha.id,
                 skill_id="skill_tutoring",
-                self_assessed_level="advanced",
+                claimed_level="advanced",
                 description="HSC English and university admission tutoring.",
                 status="PRACTICAL_DEMONSTRATED",
                 visibility="public",
@@ -805,7 +808,7 @@ def seed_community_showcase(db: Session) -> None:
             VolunteerSkillClaim(
                 user_id=mehedi.id,
                 skill_id="skill_environment",
-                self_assessed_level="advanced",
+                claimed_level="advanced",
                 description="Coordinated neighborhood cleanup and tree plantation drives.",
                 status="PRACTICAL_DEMONSTRATED",
                 visibility="public",
@@ -813,7 +816,7 @@ def seed_community_showcase(db: Session) -> None:
             VolunteerSkillClaim(
                 user_id=farhana.id,
                 skill_id="skill_translation",
-                self_assessed_level="advanced",
+                claimed_level="advanced",
                 description="Translated maternal health and flood safety leaflets into plain Bangla.",
                 status="PRACTICAL_DEMONSTRATED",
                 visibility="public",
@@ -874,8 +877,9 @@ def seed_community_showcase(db: Session) -> None:
                     salt=salt,
                     expires_at=ts + timedelta(minutes=15),
                     attempts=0,
-                    confirmed_by_requester_id=req_id,
+                    max_attempts=5,
                     confirmed_at=ts + timedelta(minutes=10),
+                    feedback_note="Confirmed community help session.",
                 )
             )
         db.flush()
@@ -942,6 +946,70 @@ def seed_community_showcase(db: Session) -> None:
                     title=title,
                     category=cat,
                     description=desc,
+                    status="OPEN",
+                )
+            )
+
+    # Seed grassroots Community Volunteer Hubs (e.g. Alor School for street children!)
+    community_hubs = [
+        (
+            "alor-school-street-children",
+            "Alor School (আলোর স্কুল)",
+            "Education & Tutoring",
+            "Dhaka Division",
+            "Open-air community school teaching basic Bangla, English, Math, drawing, and hygiene to street children. Any volunteer can drop in and teach a 2-hour session!",
+            "Teach Street Children (Bangla, Math & Drawing)",
+            "Fridays & Saturdays · 9:00–11:00 AM",
+            25,
+            ayesha.id,
+        ),
+        (
+            "sobuj-chattogram-green-drive",
+            "Sobuj Chattogram Green Collective",
+            "Environment & Sustainability",
+            "Chattogram Division",
+            "Neighborhood youth collective planting native saplings, running plastic-free drives, and cleaning local canals every weekend.",
+            "Weekend Tree Planting & Canal Cleanup Volunteer",
+            "Saturdays · 7:30–10:00 AM",
+            30,
+            mehedi.id,
+        ),
+        (
+            "sylhet-blood-relief-circle",
+            "Sylhet Blood & Flood Relief Circle",
+            "Health & Emergency Relief",
+            "Sylhet Division",
+            "Volunteer-led emergency blood donor network and monsoon relief coordination hub supporting families across Sylhet.",
+            "Relief Packing & Blood Donor Coordinator",
+            "On-call & Weekly Sundays",
+            40,
+            farhana.id,
+        ),
+        (
+            "probin-bondhu-senior-care",
+            "Probin Bondhu Senior Care Network",
+            "Elder & Family Care",
+            "Rajshahi Division",
+            "Helping elderly neighbors with smartphone basics, reading, medication reminders, and safe accompaniment to local clinics.",
+            "Senior Companion & Digital Helper",
+            "Flexible · 2 hrs/week",
+            15,
+            mehedi.id,
+        ),
+    ]
+    for slug, name, cat, region, desc, role, schedule, spots, owner_id in community_hubs:
+        if not db.query(CommunityHub).filter(CommunityHub.slug == slug).first():
+            db.add(
+                CommunityHub(
+                    slug=slug,
+                    name=name,
+                    category=cat,
+                    broad_region=region,
+                    description=desc,
+                    volunteer_role=role,
+                    schedule=schedule,
+                    spots_needed=spots,
+                    created_by_user_id=owner_id,
                     status="OPEN",
                 )
             )
